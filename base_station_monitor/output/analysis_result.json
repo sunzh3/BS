@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "通信基站动环数据异常分析结果",
-    "generated_at": "2027-01-01 09:36:27",
+    "generated_at": "2027-01-01 10:11:33",
     "station_count": 8,
     "anomaly_total": 48,
     "level_summary": {
@@ -440,7 +440,7 @@
       "level": "警告",
       "level_tag": "WARNING",
       "confidence": 0.7704,
-      "reason": "机房温度经改进随机森林判定异常（P=0.59，OOB-F1≈0.59，关键特征:hour_sin，持续 03:45~04:00）（事件区间 12-26 03:45~12-26 07:45，已持续约4小时）"
+      "reason": "机房温度经改进随机森林判定异常（P=0.59，OOB-F1≈0.53，关键特征:hour_sin，持续 03:45~04:00）（事件区间 12-26 03:45~12-26 07:45，已持续约4小时）"
     },
     {
       "station_id": "BS-008",
@@ -453,7 +453,7 @@
       "level": "警告",
       "level_tag": "WARNING",
       "confidence": 0.7565,
-      "reason": "交流输入电压经改进随机森林判定异常（P=0.64，OOB-F1≈0.64，关键特征:hour_cos，持续 05:15~06:45）（事件区间 12-25 05:15~12-25 07:00，已持续约1小时）"
+      "reason": "交流输入电压经改进随机森林判定异常（P=0.64，OOB-F1≈0.60，关键特征:hour_cos，持续 05:15~06:45）（事件区间 12-25 05:15~12-25 07:00，已持续约1小时）"
     },
     {
       "station_id": "BS-002",
@@ -466,7 +466,7 @@
       "level": "警告",
       "level_tag": "WARNING",
       "confidence": 0.6952,
-      "reason": "机房温度经改进随机森林判定异常（P=0.57，OOB-F1≈0.59，关键特征:hour_sin，持续 08:45~10:15）（事件区间 12-25 08:45~12-25 12:30，已持续约3小时）"
+      "reason": "机房温度经改进随机森林判定异常（P=0.57，OOB-F1≈0.53，关键特征:hour_sin，持续 08:45~10:15）（事件区间 12-25 08:45~12-25 12:30，已持续约3小时）"
     },
     {
       "station_id": "BS-004",
@@ -725,71 +725,71 @@
     ],
     "per_series_metrics": {
       "BS-002/temperature": {
-        "oob_accuracy": 0.7166,
-        "precision": 0.459,
-        "recall": 0.8661,
-        "f1": 0.5928,
-        "n_oob": 1571,
+        "oob_accuracy": 0.6806,
+        "precision": 0.3997,
+        "recall": 0.7857,
+        "f1": 0.528,
+        "n_oob": 360,
         "n_folds": 3,
         "feature_importance": {
-          "hour_sin": 0.0979,
-          "hour_cos": 0.0729,
-          "value": 0.0,
+          "hour_sin": 0.0958,
+          "hour_cos": 0.0854,
+          "value": 0.0062,
+          "robust_z": 0.0021,
           "diff1": 0.0,
           "diff2": 0.0,
-          "robust_z": 0.0,
           "ewma_dev": 0.0
         }
       },
       "BS-003/ac_voltage": {
-        "oob_accuracy": 0.6768,
-        "precision": 0.6338,
-        "recall": 0.8413,
-        "f1": 0.7046,
-        "n_oob": 2115,
+        "oob_accuracy": 0.6417,
+        "precision": 0.5993,
+        "recall": 0.8375,
+        "f1": 0.6834,
+        "n_oob": 480,
         "n_folds": 4,
         "feature_importance": {
           "ewma_dev": 0.0479,
-          "diff1": 0.0208,
-          "value": 0.0,
-          "diff2": 0.0,
-          "robust_z": 0.0,
+          "value": 0.0187,
+          "diff1": 0.0187,
+          "diff2": 0.0104,
+          "robust_z": 0.0062,
           "hour_sin": 0.0,
           "hour_cos": 0.0
         }
       },
       "BS-008/temperature": {
-        "oob_accuracy": 0.6683,
-        "precision": 0.3179,
-        "recall": 0.9516,
-        "f1": 0.4686,
-        "n_oob": 1571,
+        "oob_accuracy": 0.7139,
+        "precision": 0.3411,
+        "recall": 0.902,
+        "f1": 0.4859,
+        "n_oob": 360,
         "n_folds": 3,
         "feature_importance": {
-          "value": 0.1292,
-          "hour_cos": 0.0208,
-          "hour_sin": 0.0146,
-          "diff1": 0.0125,
-          "robust_z": 0.0062,
+          "value": 0.1,
+          "hour_cos": 0.0667,
+          "robust_z": 0.0021,
+          "diff1": 0.0,
           "diff2": 0.0,
-          "ewma_dev": 0.0
+          "ewma_dev": 0.0,
+          "hour_sin": 0.0
         }
       },
       "BS-008/ac_voltage": {
-        "oob_accuracy": 0.7269,
-        "precision": 0.5012,
-        "recall": 0.9178,
-        "f1": 0.6369,
-        "n_oob": 2115,
+        "oob_accuracy": 0.7042,
+        "precision": 0.4942,
+        "recall": 0.8488,
+        "f1": 0.6018,
+        "n_oob": 480,
         "n_folds": 4,
         "feature_importance": {
-          "hour_cos": 0.1208,
-          "diff2": 0.0229,
-          "robust_z": 0.0229,
-          "ewma_dev": 0.0188,
+          "hour_cos": 0.0833,
           "diff1": 0.0167,
-          "value": 0.0146,
-          "hour_sin": 0.0125
+          "diff2": 0.0104,
+          "robust_z": 0.0083,
+          "hour_sin": 0.0042,
+          "value": 0.0,
+          "ewma_dev": 0.0
         }
       }
     }

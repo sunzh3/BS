@@ -170,7 +170,9 @@ class RandomForestClassifierLite:
         self.colsample = colsample
         self.seed = seed
         self.trees: List[DecisionTreeClassifierLite] = []
-        self.oob_records: List[Tuple[int, int]] = []   # (样本idx, 预测类别)
+        # 每棵树的袋外掩码：trees[t] 对应的 oob_masks[t][i]=True 表示样本 i
+        # 未被第 t 棵树的 bootstrap 抽中，第 t 棵树对它的打分才是"无泄漏"的
+        self.oob_masks: List[np.ndarray] = []
         self.class_prior: Optional[np.ndarray] = None
         self.n_features: int = 0
         self._train_X: Optional[np.ndarray] = None
@@ -182,7 +184,7 @@ class RandomForestClassifierLite:
         n, self.n_features = X.shape
         self.class_prior = np.bincount(y, minlength=2).astype(float) / n
         self._train_X, self._train_y = X, y
-        self.trees, self.oob_records = [], []
+        self.trees, self.oob_masks = [], []
         feat_pool = list(range(self.n_features))
         for _ in range(self.n_estimators):
             boot = np.fromiter((rng.randrange(n) for _ in range(n)),
@@ -196,23 +198,35 @@ class RandomForestClassifierLite:
             cols = rng.sample(feat_pool, k)
             tree.fit(X[boot], y[boot], cols)
             self.trees.append(tree)
-            for i in np.where(oob_mask)[0]:
-                pred = int(np.argmax(self._row_proba(X[i])))
-                self.oob_records.append((int(i), pred))
+            self.oob_masks.append(oob_mask)
         return self
 
     # ---------------- 预测 ----------------
-    def _row_proba(self, x: np.ndarray) -> np.ndarray:
-        """改进B：叶频率按训练类先验做逆频率归一化后再平均"""
+    @staticmethod
+    def _normalize(p: np.ndarray) -> np.ndarray:
+        s = p.sum()
+        return p / s if s > 0 else np.array([0.5, 0.5])
+
+    def _row_proba(self, x: np.ndarray,
+                   trees: Optional[Sequence[DecisionTreeClassifierLite]] = None
+                   ) -> np.ndarray:
+        """
+        改进B：叶频率按训练类先验做逆频率归一化后再平均。
+        trees=None 时对全森林平均（用于新样本推理）；传入子集时只对
+        子集平均——OOB 场景必须传"未见过该样本的树"，否则样本会被
+        "见过它的树"打分，指标系统性虚高。
+        """
         acc = np.zeros(2)
         prior = self.class_prior if self.class_prior is not None \
             else np.array([0.5, 0.5])
         prior = np.maximum(prior, 1e-3)
-        for tree in self.trees:
-            p = tree.predict_proba_row(x) / prior
-            acc += p / p.sum()
-        s = acc.sum()
-        return acc / s if s > 0 else np.array([0.5, 0.5])
+        for tree in (self.trees if trees is None else trees):
+            acc += self._normalize(tree.predict_proba_row(x) / prior)
+        return self._normalize(acc)
+
+    def _oob_trees_for(self, i: int) -> List[DecisionTreeClassifierLite]:
+        """仅返回把样本 i 留在袋外的树（样本从未参与其训练）"""
+        return [t for t, m in zip(self.trees, self.oob_masks) if m[i]]
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
         return np.vstack([self._row_proba(x) for x in X])
@@ -220,14 +234,37 @@ class RandomForestClassifierLite:
     def predict(self, X: np.ndarray) -> np.ndarray:
         return np.argmax(self.predict_proba(X), axis=1)
 
+    def predict_proba_oob(self, X: Optional[np.ndarray] = None) -> np.ndarray:
+        """
+        严格的袋外概率：样本 i 只由"没见过它的那部分树"投票，
+        与 sklearn 的 oob_decision_function_ 语义一致。
+        """
+        Xm = self._train_X if X is None else X
+        n = Xm.shape[0]
+        out = np.full((n, 2), np.nan)
+        for i in range(n):
+            trees = self._oob_trees_for(i)
+            if trees:
+                out[i] = self._row_proba(Xm[i], trees)
+        return out
+
     # ---------------- OOB 评估 ----------------
     def oob_metrics(self) -> dict:
-        """袋外混淆矩阵 -> 以"异常类"为正类的 P/R/F1/Acc"""
-        if not self.oob_records:
+        """
+        袋外混淆矩阵 -> 以"异常类"为正类的 P/R/F1/Acc。
+        每个样本的 OOB 预测由其专属"未见树子集"投票产生，杜绝自评分泄漏。
+        """
+        if not self.trees or self._train_y is None:
             return {}
         y_true = self._train_y
+        proba = self.predict_proba_oob()
         tp = fp = fn = tn = 0
-        for i, pred in self.oob_records:
+        n_eval = 0
+        for i in range(len(y_true)):
+            if np.isnan(proba[i]).any():
+                continue                     # 极少数样本被所有树抽中，跳过
+            n_eval += 1
+            pred = int(np.argmax(proba[i]))
             truth = int(y_true[i])
             if pred == 1 and truth == 1:
                 tp += 1
@@ -240,7 +277,6 @@ class RandomForestClassifierLite:
         prec = tp / (tp + fp) if tp + fp else 0.0
         rec = tp / (tp + fn) if tp + fn else 0.0
         f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
-        n_eval = len(self.oob_records)
         acc = (tp + tn) / n_eval if n_eval else 0.0
         return {"oob_accuracy": round(acc, 4), "precision": round(prec, 4),
                 "recall": round(rec, 4), "f1": round(f1, 4),
@@ -250,20 +286,21 @@ class RandomForestClassifierLite:
         """
         置换特征重要性：打乱某列后 OOB 正确率的下降量均值。
         相比 Gini 重要性无偏，能真实反映各特征对判障的贡献。
-        注意：必须用"当前森林"重新预测袋外样本（训练期逐树投票的
-        历史记录无法反映整列扰动的影响，会得到全零的错误结果）。
+        注意：必须用"当前森林"对袋外样本重新预测（训练期逐树投票的
+        历史记录无法反映整列扰动的影响，会得到全零的错误结果）；
+        且每个样本仍只允许由没见过它的树打分，保持 OOB 无泄漏语义。
         """
-        if not self.oob_records:
+        if not self.trees or self._train_y is None:
             return np.zeros(self.n_features)
         rng = np.random.default_rng(self.seed)
-        eval_idx = np.array(sorted({i for i, _ in self.oob_records}))
-        oob_pred = dict(self.oob_records)
+        eval_idx = np.where(self.predict_proba_oob()[:, 0] >= 0)[0]
         y_true = {i: int(self._train_y[i]) for i in eval_idx}
 
         def _oob_accuracy(Xm: np.ndarray) -> float:
             correct = 0
             for i in eval_idx:
-                pred = int(np.argmax(self._row_proba(Xm[i])))
+                trees = self._oob_trees_for(i)
+                pred = int(np.argmax(self._row_proba(Xm[i], trees)))
                 if pred == y_true[i]:
                     correct += 1
             return correct / max(len(eval_idx), 1)
