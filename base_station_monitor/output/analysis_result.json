@@ -1,33 +1,33 @@
 {
   "meta": {
     "title": "通信基站动环数据异常分析结果",
-    "generated_at": "2027-01-01 10:22:40",
+    "generated_at": "2027-01-01 10:29:07",
     "station_count": 8,
-    "anomaly_total": 45,
+    "anomaly_total": 48,
     "level_summary": {
-      "INFO": 19,
+      "INFO": 23,
       "WARNING": 7,
-      "CRITICAL": 19
+      "CRITICAL": 18
     },
     "top_stations": [
       [
         "BS-008",
-        12
-      ],
-      [
-        "BS-005",
-        7
+        11
       ],
       [
         "BS-003",
-        7
+        8
       ],
       [
-        "BS-004",
+        "BS-002",
         6
       ],
       [
         "BS-006",
+        5
+      ],
+      [
+        "BS-004",
         5
       ]
     ]
@@ -36,21 +36,21 @@
     {
       "station_id": "BS-003",
       "health_score": 0,
-      "anomaly_count": 7,
-      "critical_count": 5,
-      "main_risks": "交流输入电压、直流输出电压、蓄电池温度"
+      "anomaly_count": 8,
+      "critical_count": 4,
+      "main_risks": "交流输入电压、机房温度、直流输出电压"
     },
     {
       "station_id": "BS-005",
       "health_score": 0,
-      "anomaly_count": 7,
+      "anomaly_count": 5,
       "critical_count": 4,
-      "main_risks": "水浸状态、直流输出电压、负荷电流"
+      "main_risks": "水浸状态、直流输出电压"
     },
     {
       "station_id": "BS-008",
       "health_score": 0,
-      "anomaly_count": 12,
+      "anomaly_count": 11,
       "critical_count": 6,
       "main_risks": "交流输入电压、机房温度、直流输出电压"
     },
@@ -59,35 +59,35 @@
       "health_score": 16,
       "anomaly_count": 5,
       "critical_count": 3,
-      "main_risks": "相对湿度、蓄电池温度、负荷电流"
-    },
-    {
-      "station_id": "BS-004",
-      "health_score": 63,
-      "anomaly_count": 6,
-      "critical_count": 1,
       "main_risks": "交流输入电压、相对湿度、负荷电流"
     },
     {
+      "station_id": "BS-004",
+      "health_score": 67,
+      "anomaly_count": 5,
+      "critical_count": 1,
+      "main_risks": "交流输入电压、机房温度、相对湿度"
+    },
+    {
       "station_id": "BS-002",
-      "health_score": 75,
-      "anomaly_count": 3,
+      "health_score": 69,
+      "anomaly_count": 6,
       "critical_count": 0,
-      "main_risks": "机房温度、负荷电流"
+      "main_risks": "机房温度、相对湿度、蓄电池温度"
     },
     {
       "station_id": "BS-007",
-      "health_score": 94,
-      "anomaly_count": 4,
+      "health_score": 93,
+      "anomaly_count": 5,
       "critical_count": 0,
-      "main_risks": "直流输出电压、蓄电池温度、负荷电流"
+      "main_risks": "交流输入电压、机房温度、蓄电池温度"
     },
     {
       "station_id": "BS-001",
-      "health_score": 99,
-      "anomaly_count": 1,
+      "health_score": 96,
+      "anomaly_count": 3,
       "critical_count": 0,
-      "main_risks": "蓄电池温度"
+      "main_risks": "交流输入电压、机房温度、直流输出电压"
     }
   ],
   "anomalies": [
@@ -97,12 +97,12 @@
       "metric": "相对湿度",
       "unit": "%RH",
       "timestamp": "2026-12-25 06:15:00",
-      "value": 96.26,
+      "value": 96.21,
       "algorithm": "RuleThreshold+ZScore-3sigma",
       "level": "严重",
       "level_tag": "CRITICAL",
       "confidence": 1.0,
-      "reason": "相对湿度=96.26%RH 越限（正常区间[20.0, 80.0]，超幅16.26）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
+      "reason": "相对湿度=96.21%RH 越限（正常区间[20.0, 80.0]，超幅16.21）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
     },
     {
       "station_id": "BS-006",
@@ -110,12 +110,12 @@
       "metric": "相对湿度",
       "unit": "%RH",
       "timestamp": "2026-12-25 22:30:00",
-      "value": 97.72,
+      "value": 96.29,
       "algorithm": "RuleThreshold+ZScore-3sigma",
       "level": "严重",
       "level_tag": "CRITICAL",
       "confidence": 1.0,
-      "reason": "相对湿度=97.72%RH 越限（正常区间[20.0, 80.0]，超幅17.72）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
+      "reason": "相对湿度=96.29%RH 越限（正常区间[20.0, 80.0]，超幅16.29）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
     },
     {
       "station_id": "BS-006",
@@ -123,12 +123,12 @@
       "metric": "相对湿度",
       "unit": "%RH",
       "timestamp": "2026-12-26 08:30:00",
-      "value": 93.01,
+      "value": 87.52,
       "algorithm": "RuleThreshold+ZScore-3sigma",
       "level": "严重",
       "level_tag": "CRITICAL",
       "confidence": 1.0,
-      "reason": "相对湿度=93.01%RH 越限（正常区间[20.0, 80.0]，超幅13.01）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
+      "reason": "相对湿度偏离均值 9.7σ (μ=50.64, σ=3.80)；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
     },
     {
       "station_id": "BS-004",
@@ -201,12 +201,12 @@
       "metric": "交流输入电压",
       "unit": "V",
       "timestamp": "2026-12-25 20:00:00",
-      "value": -0.99,
+      "value": 1.95,
       "algorithm": "RuleThreshold",
       "level": "严重",
       "level_tag": "CRITICAL",
       "confidence": 1.0,
-      "reason": "交流输入电压=0.93V 越限（正常区间[187.0, 242.0]，超幅186.07）（事件区间 12-25 20:00~12-26 00:00，已持续约4小时）"
+      "reason": "交流输入电压=1.95V 越限（正常区间[187.0, 242.0]，超幅185.05）（事件区间 12-25 20:00~12-26 00:00，已持续约4小时）"
     },
     {
       "station_id": "BS-003",
@@ -214,12 +214,12 @@
       "metric": "交流输入电压",
       "unit": "V",
       "timestamp": "2026-12-26 02:00:00",
-      "value": 1.63,
+      "value": -1.93,
       "algorithm": "RuleThreshold",
       "level": "严重",
       "level_tag": "CRITICAL",
       "confidence": 1.0,
-      "reason": "交流输入电压=-0.67V 越限（正常区间[187.0, 242.0]，超幅187.67）（事件区间 12-26 02:00~12-26 06:00，已持续约4小时）"
+      "reason": "交流输入电压=-0.29V 越限（正常区间[187.0, 242.0]，超幅187.29）（事件区间 12-26 02:00~12-26 06:00，已持续约4小时）"
     },
     {
       "station_id": "BS-003",
@@ -227,12 +227,12 @@
       "metric": "交流输入电压",
       "unit": "V",
       "timestamp": "2026-12-26 08:00:00",
-      "value": -3.18,
+      "value": 0.75,
       "algorithm": "RuleThreshold",
       "level": "严重",
       "level_tag": "CRITICAL",
       "confidence": 1.0,
-      "reason": "交流输入电压=0.57V 越限（正常区间[187.0, 242.0]，超幅186.43）（事件区间 12-26 08:00~12-26 12:00，已持续约4小时）"
+      "reason": "交流输入电压=0.75V 越限（正常区间[187.0, 242.0]，超幅186.25）（事件区间 12-26 08:00~12-26 12:00，已持续约4小时）"
     },
     {
       "station_id": "BS-003",
@@ -240,12 +240,12 @@
       "metric": "交流输入电压",
       "unit": "V",
       "timestamp": "2026-12-26 14:00:00",
-      "value": -0.05,
+      "value": 0.24,
       "algorithm": "RuleThreshold",
       "level": "严重",
       "level_tag": "CRITICAL",
       "confidence": 1.0,
-      "reason": "交流输入电压=-0.05V 越限（正常区间[187.0, 242.0]，超幅187.05）"
+      "reason": "交流输入电压=0.24V 越限（正常区间[187.0, 242.0]，超幅186.76）"
     },
     {
       "station_id": "BS-008",
@@ -253,12 +253,12 @@
       "metric": "交流输入电压",
       "unit": "V",
       "timestamp": "2026-12-26 03:30:00",
-      "value": -1.64,
+      "value": 0.83,
       "algorithm": "RuleThreshold+ZScore-3sigma",
       "level": "严重",
       "level_tag": "CRITICAL",
       "confidence": 1.0,
-      "reason": "交流输入电压=-1.64V 越限（正常区间[187.0, 242.0]，超幅188.64）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证（事件区间 12-26 03:30~12-26 06:00，已持续约2小时）"
+      "reason": "交流输入电压=0.83V 越限（正常区间[187.0, 242.0]，超幅186.17）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证（事件区间 12-26 03:30~12-26 06:00，已持续约2小时）"
     },
     {
       "station_id": "BS-008",
@@ -266,12 +266,12 @@
       "metric": "交流输入电压",
       "unit": "V",
       "timestamp": "2026-12-26 08:00:00",
-      "value": -2.15,
+      "value": -1.26,
       "algorithm": "RuleThreshold+ZScore-3sigma",
       "level": "严重",
       "level_tag": "CRITICAL",
       "confidence": 1.0,
-      "reason": "交流输入电压=-2.15V 越限（正常区间[187.0, 242.0]，超幅189.15）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证（事件区间 12-26 08:00~12-26 12:00，已持续约4小时）"
+      "reason": "交流输入电压=0.45V 越限（正常区间[187.0, 242.0]，超幅186.55）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证（事件区间 12-26 08:00~12-26 12:00，已持续约4小时）"
     },
     {
       "station_id": "BS-008",
@@ -279,12 +279,12 @@
       "metric": "交流输入电压",
       "unit": "V",
       "timestamp": "2026-12-26 14:00:00",
-      "value": 0.35,
+      "value": -0.63,
       "algorithm": "RuleThreshold+ZScore-3sigma",
       "level": "严重",
       "level_tag": "CRITICAL",
       "confidence": 1.0,
-      "reason": "交流输入电压=0.35V 越限（正常区间[187.0, 242.0]，超幅186.65）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
+      "reason": "交流输入电压=-0.63V 越限（正常区间[187.0, 242.0]，超幅187.63）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
     },
     {
       "station_id": "BS-008",
@@ -292,12 +292,12 @@
       "metric": "机房温度",
       "unit": "℃",
       "timestamp": "2026-12-26 12:00:00",
-      "value": 39.56,
+      "value": 39.46,
       "algorithm": "RuleThreshold+ZScore-3sigma",
       "level": "严重",
       "level_tag": "CRITICAL",
       "confidence": 1.0,
-      "reason": "机房温度偏离均值 6.3σ (μ=25.61, σ=1.72)；经 RuleThreshold+ZScore-3sigma 多算法交叉印证（事件区间 12-26 12:00~12-26 14:00，已持续约2小时）"
+      "reason": "机房温度偏离均值 5.4σ (μ=25.52, σ=1.73)；经 RuleThreshold+ZScore-3sigma 多算法交叉印证（事件区间 12-26 12:00~12-26 14:00，已持续约2小时）"
     },
     {
       "station_id": "BS-008",
@@ -305,12 +305,12 @@
       "metric": "机房温度",
       "unit": "℃",
       "timestamp": "2026-12-26 07:45:00",
-      "value": 35.37,
+      "value": 36.15,
       "algorithm": "ZScore-3sigma",
       "level": "严重",
       "level_tag": "CRITICAL",
-      "confidence": 0.9448,
-      "reason": "机房温度偏离均值 3.9σ (μ=25.61, σ=1.72)（事件区间 12-26 07:45~12-26 10:00，已持续约2小时）"
+      "confidence": 0.976,
+      "reason": "机房温度偏离均值 4.3σ (μ=25.52, σ=1.73)（事件区间 12-26 07:45~12-26 10:45，已持续约3小时）"
     },
     {
       "station_id": "BS-008",
@@ -318,12 +318,90 @@
       "metric": "直流输出电压",
       "unit": "V",
       "timestamp": "2026-12-26 10:00:00",
-      "value": 46.75,
+      "value": 47.12,
       "algorithm": "RuleThreshold+ZScore-3sigma",
       "level": "严重",
       "level_tag": "CRITICAL",
-      "confidence": 0.9298,
-      "reason": "直流输出电压偏离均值 33.5σ (μ=53.46, σ=0.20)；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
+      "confidence": 0.9121,
+      "reason": "直流输出电压偏离均值 30.6σ (μ=53.48, σ=0.21)；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
+    },
+    {
+      "station_id": "BS-002",
+      "metric_key": "temperature",
+      "metric": "机房温度",
+      "unit": "℃",
+      "timestamp": "2026-12-26 13:45:00",
+      "value": 39.46,
+      "algorithm": "RuleThreshold",
+      "level": "警告",
+      "level_tag": "WARNING",
+      "confidence": 1.0,
+      "reason": "机房温度=39.39℃ 越限（正常区间[5.0, 35.0]，超幅4.39）（事件区间 12-26 13:45~12-26 15:30，已持续约1小时）"
+    },
+    {
+      "station_id": "BS-008",
+      "metric_key": "humidity",
+      "metric": "相对湿度",
+      "unit": "%RH",
+      "timestamp": "2026-12-26 15:30:00",
+      "value": 84.27,
+      "algorithm": "RuleThreshold+ZScore-3sigma",
+      "level": "警告",
+      "level_tag": "WARNING",
+      "confidence": 0.9725,
+      "reason": "相对湿度偏离均值 4.8σ (μ=52.13, σ=6.70)；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
+    },
+    {
+      "station_id": "BS-002",
+      "metric_key": "temperature",
+      "metric": "机房温度",
+      "unit": "℃",
+      "timestamp": "2026-12-26 06:30:00",
+      "value": 37.73,
+      "algorithm": "RuleThreshold",
+      "level": "警告",
+      "level_tag": "WARNING",
+      "confidence": 0.9584,
+      "reason": "机房温度=35.77℃ 越限（正常区间[5.0, 35.0]，超幅0.77）（事件区间 12-26 06:30~12-26 10:30，已持续约4小时）"
+    },
+    {
+      "station_id": "BS-003",
+      "metric_key": "dc_voltage",
+      "metric": "直流输出电压",
+      "unit": "V",
+      "timestamp": "2026-12-25 21:15:00",
+      "value": 52.35,
+      "algorithm": "ZScore-3sigma",
+      "level": "警告",
+      "level_tag": "WARNING",
+      "confidence": 0.94,
+      "reason": "直流输出电压偏离均值 5.6σ (μ=53.47, σ=0.20)（事件区间 12-25 21:15~12-26 00:00，已持续约2小时）"
+    },
+    {
+      "station_id": "BS-008",
+      "metric_key": "dc_voltage",
+      "metric": "直流输出电压",
+      "unit": "V",
+      "timestamp": "2026-12-26 04:45:00",
+      "value": 52.33,
+      "algorithm": "ZScore-3sigma",
+      "level": "警告",
+      "level_tag": "WARNING",
+      "confidence": 0.94,
+      "reason": "直流输出电压偏离均值 5.5σ (μ=53.48, σ=0.21)（事件区间 12-26 04:45~12-26 08:00，已持续约3小时）"
+    },
+    {
+      "station_id": "BS-008",
+      "metric_key": "battery_temp",
+      "metric": "蓄电池温度",
+      "unit": "℃",
+      "timestamp": "2026-12-26 12:30:00",
+      "value": 35.34,
+      "algorithm": "ZScore-3sigma",
+      "level": "警告",
+      "level_tag": "WARNING",
+      "confidence": 0.92,
+      "reason": "蓄电池温度偏离均值 5.1σ (μ=27.39, σ=1.48)（事件区间 12-26 12:30~12-26 14:00，已持续约1小时）"
     },
     {
       "station_id": "BS-003",
@@ -331,155 +409,25 @@
       "metric": "直流输出电压",
       "unit": "V",
       "timestamp": "2026-12-26 02:00:00",
-      "value": 47.48,
-      "algorithm": "RuleThreshold+ZScore-3sigma",
-      "level": "严重",
-      "level_tag": "CRITICAL",
-      "confidence": 0.9225,
-      "reason": "直流输出电压偏离均值 28.8σ (μ=53.46, σ=0.21)；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
-    },
-    {
-      "station_id": "BS-002",
-      "metric_key": "temperature",
-      "metric": "机房温度",
-      "unit": "℃",
-      "timestamp": "2026-12-26 12:15:00",
-      "value": 39.24,
-      "algorithm": "RuleThreshold",
-      "level": "警告",
-      "level_tag": "WARNING",
-      "confidence": 1.0,
-      "reason": "机房温度=38.41℃ 越限（正常区间[5.0, 35.0]，超幅3.41）（事件区间 12-26 12:15~12-26 15:00，已持续约2小时）"
-    },
-    {
-      "station_id": "BS-008",
-      "metric_key": "humidity",
-      "metric": "相对湿度",
-      "unit": "%RH",
-      "timestamp": "2026-12-26 13:45:00",
-      "value": 84.69,
-      "algorithm": "ZScore-3sigma",
-      "level": "警告",
-      "level_tag": "WARNING",
-      "confidence": 1.0,
-      "reason": "相对湿度偏离均值 3.7σ (μ=52.59, σ=6.63)（事件区间 12-26 13:45~12-26 15:00，已持续约1小时）"
-    },
-    {
-      "station_id": "BS-003",
-      "metric_key": "dc_voltage",
-      "metric": "直流输出电压",
-      "unit": "V",
-      "timestamp": "2026-12-25 21:00:00",
-      "value": 52.42,
-      "algorithm": "ZScore-3sigma",
-      "level": "警告",
-      "level_tag": "WARNING",
-      "confidence": 0.94,
-      "reason": "直流输出电压偏离均值 5.0σ (μ=53.46, σ=0.21)（事件区间 12-25 21:00~12-26 00:00，已持续约3小时）"
-    },
-    {
-      "station_id": "BS-008",
-      "metric_key": "dc_voltage",
-      "metric": "直流输出电压",
-      "unit": "V",
-      "timestamp": "2026-12-26 04:45:00",
-      "value": 52.15,
-      "algorithm": "ZScore-3sigma",
-      "level": "警告",
-      "level_tag": "WARNING",
-      "confidence": 0.94,
-      "reason": "直流输出电压偏离均值 6.5σ (μ=53.46, σ=0.20)（事件区间 12-26 04:45~12-26 08:00，已持续约3小时）"
-    },
-    {
-      "station_id": "BS-008",
-      "metric_key": "battery_temp",
-      "metric": "蓄电池温度",
-      "unit": "℃",
-      "timestamp": "2026-12-26 09:45:00",
-      "value": 36.15,
-      "algorithm": "ZScore-3sigma",
-      "level": "警告",
-      "level_tag": "WARNING",
-      "confidence": 0.92,
-      "reason": "蓄电池温度偏离均值 3.8σ (μ=27.61, σ=1.55)（事件区间 12-26 09:45~12-26 12:45，已持续约3小时）"
-    },
-    {
-      "station_id": "BS-002",
-      "metric_key": "temperature",
-      "metric": "机房温度",
-      "unit": "℃",
-      "timestamp": "2026-12-26 07:45:00",
-      "value": 37.03,
-      "algorithm": "RuleThreshold",
-      "level": "警告",
-      "level_tag": "WARNING",
-      "confidence": 0.9024,
-      "reason": "机房温度=35.38℃ 越限（正常区间[5.0, 35.0]，超幅0.38）（事件区间 12-26 07:45~12-26 11:45，已持续约4小时）"
-    },
-    {
-      "station_id": "BS-008",
-      "metric_key": "battery_temp",
-      "metric": "蓄电池温度",
-      "unit": "℃",
-      "timestamp": "2026-12-26 14:00:00",
-      "value": 35.69,
+      "value": 47.14,
       "algorithm": "ZScore-3sigma",
       "level": "警告",
       "level_tag": "WARNING",
       "confidence": 0.9,
-      "reason": "蓄电池温度偏离均值 5.2σ (μ=27.61, σ=1.55)"
+      "reason": "直流输出电压偏离均值 31.6σ (μ=53.47, σ=0.20)"
     },
     {
-      "station_id": "BS-004",
-      "metric_key": "load_current",
-      "metric": "负荷电流",
-      "unit": "A",
-      "timestamp": "2026-12-26 06:30:00",
-      "value": 35.07,
+      "station_id": "BS-008",
+      "metric_key": "battery_temp",
+      "metric": "蓄电池温度",
+      "unit": "℃",
+      "timestamp": "2026-12-26 08:00:00",
+      "value": 34.37,
       "algorithm": "ZScore-3sigma",
       "level": "提示",
       "level_tag": "INFO",
-      "confidence": 0.8597,
-      "reason": "负荷电流偏离均值 4.8σ (μ=29.74, σ=1.10)"
-    },
-    {
-      "station_id": "BS-004",
-      "metric_key": "ac_voltage",
-      "metric": "交流输入电压",
-      "unit": "V",
-      "timestamp": "2026-12-25 15:30:00",
-      "value": 228.77,
-      "algorithm": "ZScore-3sigma",
-      "level": "提示",
-      "level_tag": "INFO",
-      "confidence": 0.817,
-      "reason": "交流输入电压偏离均值 4.6σ (μ=219.54, σ=1.99)"
-    },
-    {
-      "station_id": "BS-002",
-      "metric_key": "load_current",
-      "metric": "负荷电流",
-      "unit": "A",
-      "timestamp": "2026-12-25 18:30:00",
-      "value": 34.58,
-      "algorithm": "ZScore-3sigma",
-      "level": "提示",
-      "level_tag": "INFO",
-      "confidence": 0.6356,
-      "reason": "负荷电流偏离均值 3.8σ (μ=29.84, σ=1.24)"
-    },
-    {
-      "station_id": "BS-005",
-      "metric_key": "dc_voltage",
-      "metric": "直流输出电压",
-      "unit": "V",
-      "timestamp": "2026-12-26 00:30:00",
-      "value": 53.09,
-      "algorithm": "ZScore-3sigma",
-      "level": "提示",
-      "level_tag": "INFO",
-      "confidence": 0.6044,
-      "reason": "直流输出电压偏离均值 3.1σ (μ=53.51, σ=0.13)（事件区间 12-26 00:30~12-26 03:00，已持续约2小时）"
+      "confidence": 0.8543,
+      "reason": "蓄电池温度偏离均值 3.6σ (μ=27.39, σ=1.48)（事件区间 12-26 08:00~12-26 11:00，已持续约3小时）"
     },
     {
       "station_id": "BS-003",
@@ -487,194 +435,285 @@
       "metric": "蓄电池温度",
       "unit": "℃",
       "timestamp": "2026-12-26 11:45:00",
-      "value": 37.27,
+      "value": 38.12,
       "algorithm": "ZScore-3sigma",
       "level": "提示",
       "level_tag": "INFO",
-      "confidence": 0.6032,
-      "reason": "蓄电池温度偏离均值 3.5σ (μ=28.11, σ=2.55)（事件区间 12-26 11:45~12-26 15:00，已持续约3小时）"
+      "confidence": 0.8047,
+      "reason": "蓄电池温度偏离均值 3.9σ (μ=28.04, σ=2.25)（事件区间 12-26 11:45~12-26 15:15，已持续约3小时）"
     },
     {
-      "station_id": "BS-005",
-      "metric_key": "dc_voltage",
-      "metric": "直流输出电压",
+      "station_id": "BS-002",
+      "metric_key": "humidity",
+      "metric": "相对湿度",
+      "unit": "%RH",
+      "timestamp": "2026-12-26 12:45:00",
+      "value": 80.99,
+      "algorithm": "RuleThreshold",
+      "level": "提示",
+      "level_tag": "INFO",
+      "confidence": 0.7596,
+      "reason": "相对湿度=80.99%RH 越限（正常区间[20.0, 80.0]，超幅0.99）"
+    },
+    {
+      "station_id": "BS-002",
+      "metric_key": "battery_temp",
+      "metric": "蓄电池温度",
+      "unit": "℃",
+      "timestamp": "2026-12-25 12:00:00",
+      "value": 30.27,
+      "algorithm": "ZScore-3sigma",
+      "level": "提示",
+      "level_tag": "INFO",
+      "confidence": 0.7281,
+      "reason": "蓄电池温度偏离均值 4.2σ (μ=26.91, σ=0.79)"
+    },
+    {
+      "station_id": "BS-004",
+      "metric_key": "ac_voltage",
+      "metric": "交流输入电压",
       "unit": "V",
-      "timestamp": "2026-12-25 13:15:00",
-      "value": 53.98,
+      "timestamp": "2026-12-25 09:30:00",
+      "value": 227.58,
       "algorithm": "ZScore-3sigma",
       "level": "提示",
       "level_tag": "INFO",
-      "confidence": 0.5675,
-      "reason": "直流输出电压偏离均值 3.5σ (μ=53.51, σ=0.13)"
-    },
-    {
-      "station_id": "BS-005",
-      "metric_key": "load_current",
-      "metric": "负荷电流",
-      "unit": "A",
-      "timestamp": "2026-12-25 06:15:00",
-      "value": 33.85,
-      "algorithm": "ZScore-3sigma",
-      "level": "提示",
-      "level_tag": "INFO",
-      "confidence": 0.5514,
-      "reason": "负荷电流偏离均值 3.5σ (μ=29.88, σ=1.15)"
+      "confidence": 0.6275,
+      "reason": "交流输入电压偏离均值 3.8σ (μ=219.94, σ=2.02)"
     },
     {
       "station_id": "BS-008",
-      "metric_key": "load_current",
-      "metric": "负荷电流",
-      "unit": "A",
-      "timestamp": "2026-12-26 11:15:00",
-      "value": 22.49,
-      "algorithm": "ZScore-3sigma",
-      "level": "提示",
-      "level_tag": "INFO",
-      "confidence": 0.5459,
-      "reason": "负荷电流偏离均值 3.4σ (μ=29.50, σ=2.05)"
-    },
-    {
-      "station_id": "BS-004",
       "metric_key": "humidity",
       "metric": "相对湿度",
       "unit": "%RH",
-      "timestamp": "2026-12-26 07:45:00",
-      "value": 38.84,
+      "timestamp": "2026-12-26 10:30:00",
+      "value": 75.68,
       "algorithm": "ZScore-3sigma",
       "level": "提示",
       "level_tag": "INFO",
-      "confidence": 0.5248,
-      "reason": "相对湿度偏离均值 3.3σ (μ=50.87, σ=3.61)"
+      "confidence": 0.5857,
+      "reason": "相对湿度偏离均值 3.5σ (μ=52.13, σ=6.70)（事件区间 12-26 10:30~12-26 13:30，已持续约3小时）"
     },
     {
-      "station_id": "BS-004",
-      "metric_key": "humidity",
-      "metric": "相对湿度",
-      "unit": "%RH",
-      "timestamp": "2026-12-25 10:00:00",
-      "value": 62.53,
+      "station_id": "BS-007",
+      "metric_key": "ac_voltage",
+      "metric": "交流输入电压",
+      "unit": "V",
+      "timestamp": "2026-12-25 06:00:00",
+      "value": 227.28,
       "algorithm": "ZScore-3sigma",
       "level": "提示",
       "level_tag": "INFO",
-      "confidence": 0.5017,
-      "reason": "相对湿度偏离均值 3.2σ (μ=50.87, σ=3.61)"
+      "confidence": 0.5417,
+      "reason": "交流输入电压偏离均值 3.4σ (μ=220.00, σ=2.13)"
+    },
+    {
+      "station_id": "BS-001",
+      "metric_key": "temperature",
+      "metric": "机房温度",
+      "unit": "℃",
+      "timestamp": "2026-12-26 12:15:00",
+      "value": 22.33,
+      "algorithm": "ZScore-3sigma",
+      "level": "提示",
+      "level_tag": "INFO",
+      "confidence": 0.531,
+      "reason": "机房温度偏离均值 3.4σ (μ=25.02, σ=0.80)"
     },
     {
       "station_id": "BS-007",
       "metric_key": "battery_temp",
       "metric": "蓄电池温度",
       "unit": "℃",
-      "timestamp": "2026-12-25 17:00:00",
-      "value": 24.27,
+      "timestamp": "2026-12-26 11:00:00",
+      "value": 24.29,
       "algorithm": "ZScore-3sigma",
       "level": "提示",
       "level_tag": "INFO",
-      "confidence": 0.4929,
-      "reason": "蓄电池温度偏离均值 3.2σ (μ=26.99, σ=0.85)"
+      "confidence": 0.52,
+      "reason": "蓄电池温度偏离均值 3.3σ (μ=26.99, σ=0.82)"
+    },
+    {
+      "station_id": "BS-004",
+      "metric_key": "humidity",
+      "metric": "相对湿度",
+      "unit": "%RH",
+      "timestamp": "2026-12-25 16:30:00",
+      "value": 36.63,
+      "algorithm": "ZScore-3sigma",
+      "level": "提示",
+      "level_tag": "INFO",
+      "confidence": 0.5192,
+      "reason": "相对湿度偏离均值 3.3σ (μ=49.14, σ=3.78)"
     },
     {
       "station_id": "BS-006",
+      "metric_key": "ac_voltage",
+      "metric": "交流输入电压",
+      "unit": "V",
+      "timestamp": "2026-12-26 05:15:00",
+      "value": 227.06,
+      "algorithm": "ZScore-3sigma",
+      "level": "提示",
+      "level_tag": "INFO",
+      "confidence": 0.5154,
+      "reason": "交流输入电压偏离均值 3.3σ (μ=220.20, σ=2.08)"
+    },
+    {
+      "station_id": "BS-002",
       "metric_key": "battery_temp",
       "metric": "蓄电池温度",
       "unit": "℃",
-      "timestamp": "2026-12-26 10:45:00",
+      "timestamp": "2026-12-26 15:30:00",
       "value": 24.33,
       "algorithm": "ZScore-3sigma",
       "level": "提示",
       "level_tag": "INFO",
-      "confidence": 0.4901,
-      "reason": "蓄电池温度偏离均值 3.2σ (μ=27.11, σ=0.87)"
+      "confidence": 0.5069,
+      "reason": "蓄电池温度偏离均值 3.3σ (μ=26.91, σ=0.79)"
     },
     {
-      "station_id": "BS-007",
+      "station_id": "BS-001",
       "metric_key": "dc_voltage",
       "metric": "直流输出电压",
       "unit": "V",
-      "timestamp": "2026-12-25 19:15:00",
-      "value": 53.92,
+      "timestamp": "2026-12-25 05:30:00",
+      "value": 53.98,
+      "algorithm": "ZScore-3sigma",
+      "level": "提示",
+      "level_tag": "INFO",
+      "confidence": 0.5035,
+      "reason": "直流输出电压偏离均值 3.2σ (μ=53.50, σ=0.15)"
+    },
+    {
+      "station_id": "BS-002",
+      "metric_key": "load_current",
+      "metric": "负荷电流",
+      "unit": "A",
+      "timestamp": "2026-12-25 11:15:00",
+      "value": 33.07,
+      "algorithm": "ZScore-3sigma",
+      "level": "提示",
+      "level_tag": "INFO",
+      "confidence": 0.4919,
+      "reason": "负荷电流偏离均值 3.0σ (μ=29.76, σ=1.09)（事件区间 12-25 11:15~12-25 13:15，已持续约2小时）"
+    },
+    {
+      "station_id": "BS-005",
+      "metric_key": "dc_voltage",
+      "metric": "直流输出电压",
+      "unit": "V",
+      "timestamp": "2026-12-26 10:15:00",
+      "value": 53.07,
       "algorithm": "ZScore-3sigma",
       "level": "提示",
       "level_tag": "INFO",
       "confidence": 0.4832,
-      "reason": "直流输出电压偏离均值 3.1σ (μ=53.50, σ=0.13)"
+      "reason": "直流输出电压偏离均值 3.1σ (μ=53.49, σ=0.13)"
     },
     {
-      "station_id": "BS-007",
-      "metric_key": "load_current",
-      "metric": "负荷电流",
-      "unit": "A",
-      "timestamp": "2026-12-26 06:15:00",
-      "value": 33.59,
+      "station_id": "BS-004",
+      "metric_key": "temperature",
+      "metric": "机房温度",
+      "unit": "℃",
+      "timestamp": "2026-12-25 12:45:00",
+      "value": 22.25,
       "algorithm": "ZScore-3sigma",
       "level": "提示",
       "level_tag": "INFO",
-      "confidence": 0.4822,
-      "reason": "负荷电流偏离均值 3.1σ (μ=30.09, σ=1.11)"
+      "confidence": 0.4807,
+      "reason": "机房温度偏离均值 3.1σ (μ=25.11, σ=0.91)"
+    },
+    {
+      "station_id": "BS-003",
+      "metric_key": "temperature",
+      "metric": "机房温度",
+      "unit": "℃",
+      "timestamp": "2026-12-26 08:00:00",
+      "value": 27.43,
+      "algorithm": "ZScore-3sigma",
+      "level": "提示",
+      "level_tag": "INFO",
+      "confidence": 0.4769,
+      "reason": "机房温度偏离均值 3.1σ (μ=25.02, σ=0.77)"
     },
     {
       "station_id": "BS-006",
       "metric_key": "load_current",
       "metric": "负荷电流",
       "unit": "A",
-      "timestamp": "2026-12-26 08:45:00",
-      "value": 33.65,
+      "timestamp": "2026-12-25 04:45:00",
+      "value": 34.32,
       "algorithm": "ZScore-3sigma",
       "level": "提示",
       "level_tag": "INFO",
-      "confidence": 0.4804,
-      "reason": "负荷电流偏离均值 3.1σ (μ=29.95, σ=1.18)"
-    },
-    {
-      "station_id": "BS-004",
-      "metric_key": "humidity",
-      "metric": "相对湿度",
-      "unit": "%RH",
-      "timestamp": "2026-12-25 21:00:00",
-      "value": 62.12,
-      "algorithm": "ZScore-3sigma",
-      "level": "提示",
-      "level_tag": "INFO",
-      "confidence": 0.4762,
-      "reason": "相对湿度偏离均值 3.1σ (μ=50.87, σ=3.61)"
-    },
-    {
-      "station_id": "BS-001",
-      "metric_key": "battery_temp",
-      "metric": "蓄电池温度",
-      "unit": "℃",
-      "timestamp": "2026-12-26 06:30:00",
-      "value": 29.43,
-      "algorithm": "ZScore-3sigma",
-      "level": "提示",
-      "level_tag": "INFO",
-      "confidence": 0.4593,
-      "reason": "蓄电池温度偏离均值 3.0σ (μ=26.86, σ=0.85)"
+      "confidence": 0.4697,
+      "reason": "负荷电流偏离均值 3.1σ (μ=30.04, σ=1.39)"
     },
     {
       "station_id": "BS-007",
       "metric_key": "battery_temp",
       "metric": "蓄电池温度",
       "unit": "℃",
-      "timestamp": "2026-12-26 04:45:00",
-      "value": 29.58,
+      "timestamp": "2026-12-26 05:45:00",
+      "value": 29.49,
       "algorithm": "ZScore-3sigma",
       "level": "提示",
       "level_tag": "INFO",
-      "confidence": 0.4586,
-      "reason": "蓄电池温度偏离均值 3.0σ (μ=26.99, σ=0.85)"
+      "confidence": 0.4648,
+      "reason": "蓄电池温度偏离均值 3.1σ (μ=26.99, σ=0.82)"
     },
     {
-      "station_id": "BS-008",
+      "station_id": "BS-001",
+      "metric_key": "ac_voltage",
+      "metric": "交流输入电压",
+      "unit": "V",
+      "timestamp": "2026-12-25 09:30:00",
+      "value": 228.19,
+      "algorithm": "ZScore-3sigma",
+      "level": "提示",
+      "level_tag": "INFO",
+      "confidence": 0.4588,
+      "reason": "交流输入电压偏离均值 3.0σ (μ=219.94, σ=2.71)"
+    },
+    {
+      "station_id": "BS-004",
       "metric_key": "load_current",
       "metric": "负荷电流",
       "unit": "A",
-      "timestamp": "2026-12-26 15:45:00",
-      "value": 23.3,
+      "timestamp": "2026-12-25 00:15:00",
+      "value": 33.75,
       "algorithm": "ZScore-3sigma",
       "level": "提示",
       "level_tag": "INFO",
-      "confidence": 0.4568,
-      "reason": "负荷电流偏离均值 3.0σ (μ=29.50, σ=2.05)"
+      "confidence": 0.4553,
+      "reason": "负荷电流偏离均值 3.0σ (μ=29.85, σ=1.29)"
+    },
+    {
+      "station_id": "BS-007",
+      "metric_key": "ac_voltage",
+      "metric": "交流输入电压",
+      "unit": "V",
+      "timestamp": "2026-12-25 00:30:00",
+      "value": 213.57,
+      "algorithm": "ZScore-3sigma",
+      "level": "提示",
+      "level_tag": "INFO",
+      "confidence": 0.4532,
+      "reason": "交流输入电压偏离均值 3.0σ (μ=220.00, σ=2.13)"
+    },
+    {
+      "station_id": "BS-007",
+      "metric_key": "temperature",
+      "metric": "机房温度",
+      "unit": "℃",
+      "timestamp": "2026-12-25 15:30:00",
+      "value": 22.84,
+      "algorithm": "ZScore-3sigma",
+      "level": "提示",
+      "level_tag": "INFO",
+      "confidence": 0.4527,
+      "reason": "机房温度偏离均值 3.0σ (μ=25.09, σ=0.75)"
     }
   ]
 }

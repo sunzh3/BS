@@ -394,12 +394,14 @@ class ImprovedRandomForestDetector(BaseAnomalyDetector):
       Step1 用规则阈值生成弱标签（免人工标注）；
       Step2 改进A：邻域一致性过滤，只保留"稳定异常段"的正例，去标签噪声；
       Step3 前向时序块（改进C）：第 i 折只用测试块之前、且隔出隔离带
-            的历史块训练，在未参与训练的后续时段上推理，得到评估口径
-            一致的异常概率；首块无历史可训，仅作种子不参与评估；
+            的历史块训练，在未参与训练的后续时段上推理，得到无自评分
+            泄漏的 out-of-fold 概率，直接作为告警判定依据；首块无历史
+            可训，由全量模型补分（部署口径，单独计数披露）；
       Step4 概率 > prob_threshold 判为异常，输出带置信度的 Anomaly，
-            并保存模型评估指标（OOB 指标 / 特征重要性）供报告展示。
+            并保存模型评估指标（OOB 指标 / 折间置换重要性）供报告展示。
 
-    推理阶段为加速使用全量集成模型（全部折训练数据合并再训一棵森林）。
+    特征重要性同样走无泄漏路径：在各折的未来测试段上置换重评估取均值，
+    不再用全量模型给自己的训练样本打分。
     """
 
     name = "IRF-RandomForest"
@@ -468,7 +470,14 @@ class ImprovedRandomForestDetector(BaseAnomalyDetector):
         blocks = np.array_split(valid_idx, self.n_blocks)
         feat_window = min(48, max(8, len(series) // 3))   # 与 build_features 一致
         gap = max(feat_window, 60)
-        leak_prob = np.full(len(series), np.nan)
+
+        # ---- walk-forward 折：概率评估与统计共用同一批折模型 ----
+        # 每折只允许用"测试块之前的历史"训练（且隔 gap 隔离带），
+        # 产出的 out-of-fold 概率天然无自评分泄漏，直接作为告警依据；
+        # 不再另训全量模型给训练样本自己打分（那会让见过样本的树
+        # 给出系统性偏乐观的概率，K 折也沦为白算）。
+        fold_models: List[Tuple[np.ndarray, "RandomForestClassifierLite"]] = []
+        oof_proba = np.full(len(series), np.nan)          # out-of-fold 概率
         fold_metrics = []
         for b_i in range(1, len(blocks)):                 # b_i=0 为首块，跳过
             test_block = blocks[b_i]
@@ -488,28 +497,39 @@ class ImprovedRandomForestDetector(BaseAnomalyDetector):
                 min_samples_leaf=self.min_samples_leaf,
                 seed=self.seed + b_i)
             clf.fit(X[train_idx], y[train_idx])
-            proba = clf.predict_proba(X[test_block])[:, 1]
-            leak_prob[test_block] = proba
+            oof_proba[test_block] = clf.predict_proba(X[test_block])[:, 1]
             fold_metrics.append(clf.oob_metrics())
+            fold_models.append((train_idx, clf))
 
-        if np.all(np.isnan(leak_prob)):
-            return []
+        if not fold_models:
+            return []                                     # 无任何有效折，放弃该序列
 
-        # ---- 全量集成模型：最终推理 + 置换重要性 ----
-        # 说明：final_proba 为部署态（in-sample）打分，仅用于生成异常事件；
-        # 其泛化水平以上方 walk-forward 折与 OOB 指标为准，二者口径分开。
+        # ---- 首块概率补齐：部署态用"全部有效点"训练的模型 ----
+        # 首块没有更早的历史可训，walk-forward 无法覆盖；用全量模型补
+        # 分属部署口径（in-sample，可能偏乐观），如实标记并单独计数，
+        # 不计入下方统计，避免污染泛化评估。
+        first_block = blocks[0]
         full = RandomForestClassifierLite(
             n_estimators=self.n_estimators, max_depth=self.max_depth,
             min_samples_leaf=self.min_samples_leaf, seed=self.seed)
         full.fit(X[valid_idx], y[valid_idx])
-        final_proba = np.full(len(series), np.nan)
-        final_proba[valid_idx] = full.predict_proba(X[valid_idx])[:, 1]
-        imp = full.permutation_importance(n_repeats=3)
+        final_proba = oof_proba.copy()
+        final_proba[first_block] = full.predict_proba(X[first_block])[:, 1]
+        n_insample = int(len(first_block))
+
+        # ---- 特征重要性：基于各折"未见数据"的置换下降量平均 ----
+        # 不能用 full 模型对自己训练集做置换（同属自评分泄漏）；改为
+        # 每个折模型只在其测试段（从未参与该折训练）上重评估，取均值。
+        imp = self._fold_permutation_importance(fold_models, X, y,
+                                                n_repeats=3)
         # 重要性可能因特征冗余出现小幅负值，截断到 [0, +∞) 便于展示排序
         imp = np.maximum(imp, 0.0)
         agg = self._aggregate_metrics(fold_metrics)
         agg["n_folds"] = len(fold_metrics)     # walk-forward 有效折数（首块除外）
         agg["embargo_gap"] = gap               # 隔离带宽度，供报告如实披露口径
+        # 首块由全量模型补分（部署态 in-sample 口径），单独计数披露，
+        # 与无泄漏的 out-of-fold 段区分开，避免"全部概率都无泄漏"的误导。
+        agg["n_insample_first_block"] = n_insample
         agg["feature_importance"] = {
             name: round(float(v), 4) for name, v in
             sorted(zip(self.feature_names, imp), key=lambda kv: -kv[1])}
@@ -540,6 +560,44 @@ class ImprovedRandomForestDetector(BaseAnomalyDetector):
                     f"关键特征:{top_feat}{span_txt}）"))
             prev_hit = hit
         return out
+
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _fold_permutation_importance(
+            fold_models: List[Tuple[np.ndarray, "RandomForestClassifierLite"]],
+            X: np.ndarray, y: np.ndarray, n_repeats: int = 3) -> np.ndarray:
+        """
+        无泄漏的置换特征重要性：对每个 walk-forward 折模型，仅在其测试段
+        （从未参与该折训练的样本）上打乱某列并重新全森林投票，取正确率
+        下降量；各折平均。若改用全量模型对其自身训练集做置换，样本被
+        "见过它的树"打分，基线与扰动后准确率同步虚高，重要性失真。
+        """
+        n_feat = X.shape[1]
+        accs = np.zeros((0, n_feat))
+        for train_idx, clf in fold_models:
+            test_idx = np.setdiff1d(np.arange(len(y)), train_idx)
+            test_idx = test_idx[~np.isnan(y[test_idx])]
+            if len(test_idx) < 8:
+                continue
+            rng = np.random.default_rng(clf.seed + 7919)
+
+            def _acc(Xm: np.ndarray) -> float:
+                pred = np.argmax(clf.predict_proba(Xm), axis=1)
+                return float((pred == y[test_idx]).mean())
+
+            base = _acc(X[test_idx])
+            drops = np.zeros(n_feat)
+            for f in range(n_feat):
+                vals = []
+                for _ in range(n_repeats):
+                    Xp = X[test_idx].copy()
+                    Xp[:, f] = rng.permutation(Xp[:, f])
+                    vals.append(base - _acc(Xp))
+                drops[f] = float(np.mean(vals))
+            accs = np.vstack([accs, drops])
+        if accs.shape[0] == 0:
+            return np.zeros(n_feat)
+        return accs.mean(axis=0)
 
     # ------------------------------------------------------------------
     @staticmethod
