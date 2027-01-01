@@ -1,35 +1,38 @@
 ﻿station_id,metric_key,metric,unit,timestamp,value,algorithm,level,level_tag,confidence,reason
 BS-003,load_current,负荷电流,A,2026-12-25 16:45:00,28.28,EWMA-Adaptive,严重,CRITICAL,1.0,负荷电流自第67点起 EWMA 均值漂移（偏移≈0.6σ，持续越限≥3点）（事件区间 12-25 16:45~12-25 20:00，已持续约3小时）
 BS-008,load_current,负荷电流,A,2026-12-26 03:30:00,27.62,CUSUM-Slide+EWMA-Adaptive,严重,CRITICAL,1.0,负荷电流自该点起发生均值下探突变（CUSUM 统计量=97.3σ，持续至 12-26 15:45）；经 CUSUM-Slide+EWMA-Adaptive 多算法交叉印证
+BS-003,ac_voltage,交流输入电压,V,2026-12-25 20:00:00,-3.18,CUSUM-Slide+EWMA-Adaptive+IRF-RandomForest+RuleThreshold,严重,CRITICAL,1.0,"交流输入电压=0.93V 越限（正常区间[187.0, 242.0]，超幅186.07）；经 CUSUM-Slide+EWMA-Adaptive+IRF-RandomForest+RuleThreshold 多算法交叉印证（事件区间 12-25 20:00~12-26 00:00，已持续约4小时）"
+BS-003,ac_voltage,交流输入电压,V,2026-12-26 02:00:00,1.63,IRF-RandomForest+RuleThreshold,严重,CRITICAL,1.0,"交流输入电压=-0.67V 越限（正常区间[187.0, 242.0]，超幅187.67）；经 IRF-RandomForest+RuleThreshold 多算法交叉印证（事件区间 12-26 02:00~12-26 06:00，已持续约4小时）"
+BS-003,ac_voltage,交流输入电压,V,2026-12-26 08:00:00,-3.18,RuleThreshold,严重,CRITICAL,1.0,"交流输入电压=0.57V 越限（正常区间[187.0, 242.0]，超幅186.43）（事件区间 12-26 08:00~12-26 12:00，已持续约4小时）"
+BS-003,ac_voltage,交流输入电压,V,2026-12-26 14:00:00,-0.05,RuleThreshold,严重,CRITICAL,1.0,"交流输入电压=-0.05V 越限（正常区间[187.0, 242.0]，超幅187.05）"
 BS-008,ac_voltage,交流输入电压,V,2026-12-26 03:30:00,2.66,CUSUM-Slide+EWMA-Adaptive+RuleThreshold+ZScore-3sigma,严重,CRITICAL,1.0,"交流输入电压=-1.64V 越限（正常区间[187.0, 242.0]，超幅188.64）；经 CUSUM-Slide+EWMA-Adaptive+RuleThreshold+ZScore-3sigma 多算法交叉印证（事件区间 12-26 03:30~12-26 06:00，已持续约2小时）"
 BS-008,ac_voltage,交流输入电压,V,2026-12-26 08:00:00,-2.15,RuleThreshold+ZScore-3sigma,严重,CRITICAL,1.0,"交流输入电压=-2.15V 越限（正常区间[187.0, 242.0]，超幅189.15）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证（事件区间 12-26 08:00~12-26 12:00，已持续约4小时）"
 BS-008,ac_voltage,交流输入电压,V,2026-12-26 14:00:00,0.35,RuleThreshold+ZScore-3sigma,严重,CRITICAL,1.0,"交流输入电压=0.35V 越限（正常区间[187.0, 242.0]，超幅186.65）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
-BS-003,ac_voltage,交流输入电压,V,2026-12-25 20:00:00,-3.18,CUSUM-Slide+EWMA-Adaptive+RuleThreshold,严重,CRITICAL,1.0,"交流输入电压=0.93V 越限（正常区间[187.0, 242.0]，超幅186.07）；经 CUSUM-Slide+EWMA-Adaptive+RuleThreshold 多算法交叉印证（事件区间 12-25 20:00~12-26 00:00，已持续约4小时）"
-BS-003,ac_voltage,交流输入电压,V,2026-12-26 02:00:00,1.63,RuleThreshold,严重,CRITICAL,1.0,"交流输入电压=-0.67V 越限（正常区间[187.0, 242.0]，超幅187.67）（事件区间 12-26 02:00~12-26 06:00，已持续约4小时）"
-BS-003,ac_voltage,交流输入电压,V,2026-12-26 08:00:00,-3.18,RuleThreshold,严重,CRITICAL,1.0,"交流输入电压=0.57V 越限（正常区间[187.0, 242.0]，超幅186.43）（事件区间 12-26 08:00~12-26 12:00，已持续约4小时）"
-BS-003,ac_voltage,交流输入电压,V,2026-12-26 14:00:00,-0.05,RuleThreshold,严重,CRITICAL,1.0,"交流输入电压=-0.05V 越限（正常区间[187.0, 242.0]，超幅187.05）"
 BS-006,humidity,相对湿度,%RH,2026-12-25 05:00:00,96.26,EWMA-Adaptive,严重,CRITICAL,1.0,相对湿度自第20点起 EWMA 均值漂移（偏移≈0.5σ，持续越限≥3点）（事件区间 12-25 05:00~12-25 06:15，已持续约1小时）
 BS-006,humidity,相对湿度,%RH,2026-12-25 22:30:00,97.72,CUSUM-Slide+EWMA-Adaptive+IQR-Boxplot+RuleThreshold+ZScore-3sigma,严重,CRITICAL,1.0,"相对湿度=97.72%RH 越限（正常区间[20.0, 80.0]，超幅17.72）；经 CUSUM-Slide+EWMA-Adaptive+IQR-Boxplot+RuleThreshold+ZScore-3sigma 多算法交叉印证"
 BS-006,humidity,相对湿度,%RH,2026-12-26 08:30:00,93.01,CUSUM-Slide+EWMA-Adaptive+IQR-Boxplot+RuleThreshold+ZScore-3sigma,严重,CRITICAL,1.0,"相对湿度=93.01%RH 越限（正常区间[20.0, 80.0]，超幅13.01）；经 CUSUM-Slide+EWMA-Adaptive+IQR-Boxplot+RuleThreshold+ZScore-3sigma 多算法交叉印证"
 BS-003,battery_temp,蓄电池温度,℃,2026-12-26 02:45:00,37.27,CUSUM-Slide,严重,CRITICAL,1.0,蓄电池温度自该点起发生均值上抬突变（CUSUM 统计量=185.7σ，持续至 12-26 15:45）
 BS-005,dc_voltage,直流输出电压,V,2026-12-26 00:30:00,53.09,IQR-Boxplot+ZScore-3sigma,严重,CRITICAL,1.0,"直流输出电压=53.09 超出箱线图围栏 [53.12, 53.85]；经 IQR-Boxplot+ZScore-3sigma 多算法交叉印证（事件区间 12-26 00:30~12-26 03:00，已持续约2小时）"
+BS-002,temperature,机房温度,℃,2026-12-25 20:15:00,39.24,CUSUM-Slide,严重,CRITICAL,1.0,机房温度自该点起发生均值上抬突变（CUSUM 统计量=298.5σ，持续至 12-26 15:45）
 BS-003,dc_voltage,直流输出电压,V,2026-12-25 18:15:00,53.75,EWMA-Adaptive,严重,CRITICAL,1.0,直流输出电压自第73点起 EWMA 均值漂移（偏移≈0.9σ，持续越限≥3点）（事件区间 12-25 18:15~12-25 22:00，已持续约3小时）
 BS-003,dc_voltage,直流输出电压,V,2026-12-26 00:00:00,49.42,IQR-Boxplot+ZScore-3sigma,严重,CRITICAL,1.0,"直流输出电压偏离均值 19.5σ (μ=53.46, σ=0.21)；经 IQR-Boxplot+ZScore-3sigma 多算法交叉印证（事件区间 12-26 00:00~12-26 02:00，已持续约2小时）"
 BS-004,door_contact,门禁状态,0/1,2026-12-25 10:00:00,1.0,RuleThreshold,严重,CRITICAL,1.0,门禁状态状态置位（越限>0.0），疑似安全事件
 BS-008,dc_voltage,直流输出电压,V,2026-12-26 03:45:00,53.83,EWMA-Adaptive,严重,CRITICAL,1.0,直流输出电压自第111点起 EWMA 均值漂移（偏移≈1.8σ，持续越限≥3点）（事件区间 12-26 03:45~12-26 06:00，已持续约2小时）
 BS-008,dc_voltage,直流输出电压,V,2026-12-26 08:00:00,48.84,IQR-Boxplot+ZScore-3sigma,严重,CRITICAL,1.0,"直流输出电压偏离均值 23.1σ (μ=53.46, σ=0.20)；经 IQR-Boxplot+ZScore-3sigma 多算法交叉印证（事件区间 12-26 08:00~12-26 10:00，已持续约2小时）"
-BS-002,temperature,机房温度,℃,2026-12-25 20:15:00,39.24,CUSUM-Slide,严重,CRITICAL,1.0,机房温度自该点起发生均值上抬突变（CUSUM 统计量=298.5σ，持续至 12-26 15:45）
 BS-005,water_leak,水浸状态,0/1,2026-12-25 17:30:00,1.0,RuleThreshold,严重,CRITICAL,1.0,水浸状态状态置位（越限>0.0），疑似安全事件（事件区间 12-25 17:30~12-25 20:00，已持续约2小时）
 BS-005,water_leak,水浸状态,0/1,2026-12-25 22:00:00,1.0,RuleThreshold,严重,CRITICAL,1.0,水浸状态状态置位（越限>0.0），疑似安全事件（事件区间 12-25 22:00~12-26 02:00，已持续约4小时）
 BS-005,water_leak,水浸状态,0/1,2026-12-26 04:00:00,1.0,RuleThreshold,严重,CRITICAL,1.0,水浸状态状态置位（越限>0.0），疑似安全事件（事件区间 12-26 04:00~12-26 08:00，已持续约4小时）
 BS-005,water_leak,水浸状态,0/1,2026-12-26 10:00:00,1.0,RuleThreshold,严重,CRITICAL,1.0,水浸状态状态置位（越限>0.0），疑似安全事件（事件区间 12-26 10:00~12-26 14:00，已持续约4小时）
 BS-008,temperature,机房温度,℃,2026-12-26 02:00:00,39.56,EWMA-Adaptive,严重,CRITICAL,1.0,机房温度自第104点起 EWMA 均值漂移（偏移≈0.7σ，持续越限≥3点）（事件区间 12-26 02:00~12-26 04:30，已持续约2小时）
-BS-008,temperature,机房温度,℃,2026-12-26 12:00:00,39.56,IQR-Boxplot+RuleThreshold+ZScore-3sigma,严重,CRITICAL,1.0,"机房温度偏离均值 6.3σ (μ=25.61, σ=1.72)；经 IQR-Boxplot+RuleThreshold+ZScore-3sigma 多算法交叉印证（事件区间 12-26 12:00~12-26 14:00，已持续约2小时）"
+BS-008,temperature,机房温度,℃,2026-12-26 12:00:00,39.56,IQR-Boxplot+IRF-RandomForest+RuleThreshold+ZScore-3sigma,严重,CRITICAL,1.0,"机房温度偏离均值 6.3σ (μ=25.61, σ=1.72)；经 IQR-Boxplot+IRF-RandomForest+RuleThreshold+ZScore-3sigma 多算法交叉印证（事件区间 12-26 12:00~12-26 14:00，已持续约2小时）"
+BS-008,temperature,机房温度,℃,2026-12-26 07:45:00,35.37,ZScore-3sigma,严重,CRITICAL,0.9944,"机房温度偏离均值 3.9σ (μ=25.61, σ=1.72)（事件区间 12-26 07:45~12-26 10:00，已持续约2小时）"
 BS-008,battery_temp,蓄电池温度,℃,2026-12-26 11:30:00,36.15,IQR-Boxplot+ZScore-3sigma,严重,CRITICAL,0.99,"蓄电池温度偏离均值 4.8σ (μ=27.61, σ=1.55)；经 IQR-Boxplot+ZScore-3sigma 多算法交叉印证（事件区间 12-26 11:30~12-26 14:00，已持续约2小时）"
 BS-008,battery_temp,蓄电池温度,℃,2026-12-26 05:15:00,37.86,EWMA-Adaptive,严重,CRITICAL,0.9751,蓄电池温度自第117点起 EWMA 均值漂移（偏移≈0.9σ，持续越限≥3点）（事件区间 12-26 05:15~12-26 08:45，已持续约3小时）
 BS-005,load_current,负荷电流,A,2026-12-25 06:15:00,33.85,CUSUM-Slide+EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma,严重,CRITICAL,0.9452,负荷电流自该点起发生均值上抬突变（CUSUM 统计量=4.6σ）；经 CUSUM-Slide+EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma 多算法交叉印证
-BS-008,temperature,机房温度,℃,2026-12-26 07:45:00,35.37,ZScore-3sigma,严重,CRITICAL,0.9448,"机房温度偏离均值 3.9σ (μ=25.61, σ=1.72)（事件区间 12-26 07:45~12-26 10:00，已持续约2小时）"
+BS-002,temperature,机房温度,℃,2026-12-25 14:30:00,26.57,EWMA-Adaptive+IRF-RandomForest,严重,CRITICAL,0.799,机房温度自第58点起 EWMA 均值漂移（偏移≈0.7σ，持续越限≥3点）；经 EWMA-Adaptive+IRF-RandomForest 多算法交叉印证（事件区间 12-25 14:30~12-25 18:30，已持续约4小时）
 BS-001,battery_temp,蓄电池温度,℃,2026-12-26 06:00:00,29.43,EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma,严重,CRITICAL,0.7981,蓄电池温度自第120点起 EWMA 均值漂移（偏移≈1.3σ，持续越限≥3点）；经 EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma 多算法交叉印证（事件区间 12-26 06:00~12-26 10:00，已持续约4小时）
+BS-008,ac_voltage,交流输入电压,V,2026-12-25 03:00:00,218.32,EWMA-Adaptive,严重,CRITICAL,0.7878,交流输入电压自第12点起 EWMA 均值漂移（偏移≈0.4σ，持续越限≥3点）（事件区间 12-25 03:00~12-25 07:00，已持续约4小时）
+BS-002,temperature,机房温度,℃,2026-12-25 08:45:00,26.64,IRF-RandomForest,严重,CRITICAL,0.7658,机房温度经改进随机森林判定异常（P=0.57，OOB-F1≈0.59，关键特征:hour_sin，持续 08:45~10:15）（事件区间 12-25 08:45~12-25 12:00，已持续约3小时）
 BS-007,battery_temp,蓄电池温度,℃,2026-12-26 04:15:00,29.58,EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma,严重,CRITICAL,0.7571,蓄电池温度自第113点起 EWMA 均值漂移（偏移≈1.2σ，持续越限≥3点）；经 EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma 多算法交叉印证
 BS-004,humidity,相对湿度,%RH,2026-12-25 21:00:00,62.12,EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma,严重,CRITICAL,0.7469,相对湿度自第84点起 EWMA 均值漂移（偏移≈0.7σ，持续越限≥3点）；经 EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma 多算法交叉印证
 BS-005,dc_voltage,直流输出电压,V,2026-12-25 18:00:00,53.87,EWMA-Adaptive+IQR-Boxplot,严重,CRITICAL,0.7179,直流输出电压自第72点起 EWMA 均值漂移（偏移≈0.8σ，持续越限≥3点）；经 EWMA-Adaptive+IQR-Boxplot 多算法交叉印证（事件区间 12-25 18:00~12-25 20:45，已持续约2小时）
@@ -53,9 +56,8 @@ BS-001,load_current,负荷电流,A,2026-12-25 22:45:00,26.36,EWMA-Adaptive+IQR-B
 BS-006,dc_voltage,直流输出电压,V,2026-12-26 09:15:00,53.08,EWMA-Adaptive+IQR-Boxplot,严重,CRITICAL,0.6303,直流输出电压自第133点起 EWMA 均值漂移（偏移≈0.5σ，持续越限≥3点）；经 EWMA-Adaptive+IQR-Boxplot 多算法交叉印证
 BS-004,load_current,负荷电流,A,2026-12-26 06:30:00,35.07,CUSUM-Slide+IQR-Boxplot+ZScore-3sigma,警告,WARNING,1.0,"负荷电流偏离均值 4.8σ (μ=29.74, σ=1.10)；经 CUSUM-Slide+IQR-Boxplot+ZScore-3sigma 多算法交叉印证（事件区间 12-26 06:30~12-26 09:15，已持续约2小时）"
 BS-008,humidity,相对湿度,%RH,2026-12-26 13:45:00,84.69,IQR-Boxplot+ZScore-3sigma,警告,WARNING,1.0,"相对湿度偏离均值 3.7σ (μ=52.59, σ=6.63)；经 IQR-Boxplot+ZScore-3sigma 多算法交叉印证（事件区间 12-26 13:45~12-26 15:00，已持续约1小时）"
-BS-002,temperature,机房温度,℃,2026-12-26 12:15:00,39.24,RuleThreshold,警告,WARNING,1.0,"机房温度=38.41℃ 越限（正常区间[5.0, 35.0]，超幅3.41）（事件区间 12-26 12:15~12-26 15:00，已持续约2小时）"
+BS-002,temperature,机房温度,℃,2026-12-26 08:45:00,39.15,IRF-RandomForest+RuleThreshold,警告,WARNING,1.0,"机房温度=36.28℃ 越限（正常区间[5.0, 35.0]，超幅1.28）；经 IRF-RandomForest+RuleThreshold 多算法交叉印证（事件区间 12-26 08:45~12-26 12:15，已持续约3小时）"
 BS-004,ac_voltage,交流输入电压,V,2026-12-25 15:30:00,228.77,EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma,警告,WARNING,0.9326,"交流输入电压偏离均值 4.6σ (μ=219.54, σ=1.99)；经 EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma 多算法交叉印证（事件区间 12-25 15:30~12-25 19:30，已持续约4小时）"
-BS-002,temperature,机房温度,℃,2026-12-26 07:45:00,37.03,RuleThreshold,警告,WARNING,0.9024,"机房温度=35.38℃ 越限（正常区间[5.0, 35.0]，超幅0.38）（事件区间 12-26 07:45~12-26 11:45，已持续约4小时）"
 BS-002,load_current,负荷电流,A,2026-12-25 18:30:00,34.58,EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma,警告,WARNING,0.8596,"负荷电流=34.58 超出箱线图围栏 [26.94, 32.93]；经 EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma 多算法交叉印证"
 BS-005,dc_voltage,直流输出电压,V,2026-12-25 12:15:00,53.98,EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma,警告,WARNING,0.8041,"直流输出电压=53.98 超出箱线图围栏 [53.12, 53.85]；经 EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma 多算法交叉印证"
 BS-005,load_current,负荷电流,A,2026-12-26 01:15:00,32.2,EWMA-Adaptive,警告,WARNING,0.7618,负荷电流自第101点起 EWMA 均值漂移（偏移≈1.3σ，持续越限≥3点）（事件区间 12-26 01:15~12-26 04:00，已持续约2小时）
@@ -102,7 +104,6 @@ BS-007,temperature,机房温度,℃,2026-12-25 16:30:00,26.41,EWMA-Adaptive,警�
 BS-001,humidity,相对湿度,%RH,2026-12-25 02:15:00,55.72,EWMA-Adaptive,警告,WARNING,0.6944,相对湿度自第9点起 EWMA 均值漂移（偏移≈0.5σ，持续越限≥3点）（事件区间 12-25 02:15~12-25 04:45，已持续约2小时）
 BS-007,load_current,负荷电流,A,2026-12-25 10:30:00,28.94,EWMA-Adaptive,警告,WARNING,0.6912,负荷电流自第42点起 EWMA 均值漂移（偏移≈0.9σ，持续越限≥3点）
 BS-004,ac_voltage,交流输入电压,V,2026-12-25 23:15:00,225.45,EWMA-Adaptive,警告,WARNING,0.6907,交流输入电压自第93点起 EWMA 均值漂移（偏移≈0.4σ，持续越限≥3点）（事件区间 12-25 23:15~12-26 01:00，已持续约1小时）
-BS-002,temperature,机房温度,℃,2026-12-25 12:00:00,26.64,EWMA-Adaptive,警告,WARNING,0.6883,机房温度自第48点起 EWMA 均值漂移（偏移≈0.6σ，持续越限≥3点）（事件区间 12-25 12:00~12-25 14:30，已持续约2小时）
 BS-006,load_current,负荷电流,A,2026-12-25 13:00:00,28.55,EWMA-Adaptive,警告,WARNING,0.6883,负荷电流自第52点起 EWMA 均值漂移（偏移≈0.8σ，持续越限≥3点）
 BS-001,ac_voltage,交流输入电压,V,2026-12-25 21:45:00,214.56,EWMA-Adaptive,警告,WARNING,0.688,交流输入电压自第87点起 EWMA 均值漂移（偏移≈0.7σ，持续越限≥3点）（事件区间 12-25 21:45~12-26 01:00，已持续约3小时）
 BS-006,dc_voltage,直流输出电压,V,2026-12-25 10:15:00,53.35,EWMA-Adaptive,警告,WARNING,0.6862,直流输出电压自第41点起 EWMA 均值漂移（偏移≈0.5σ，持续越限≥3点）（事件区间 12-25 10:15~12-25 13:45，已持续约3小时）
@@ -154,7 +155,6 @@ BS-007,ac_voltage,交流输入电压,V,2026-12-25 11:15:00,224.14,EWMA-Adaptive,
 BS-006,temperature,机房温度,℃,2026-12-25 16:45:00,25.81,EWMA-Adaptive,警告,WARNING,0.6581,机房温度自第67点起 EWMA 均值漂移（偏移≈0.6σ，持续越限≥3点）
 BS-005,temperature,机房温度,℃,2026-12-26 06:45:00,26.45,EWMA-Adaptive,警告,WARNING,0.6581,机房温度自第123点起 EWMA 均值漂移（偏移≈0.6σ，持续越限≥3点）
 BS-008,load_current,负荷电流,A,2026-12-25 07:00:00,31.08,EWMA-Adaptive,警告,WARNING,0.6573,负荷电流自第28点起 EWMA 均值漂移（偏移≈0.6σ，持续越限≥3点）
-BS-008,ac_voltage,交流输入电压,V,2026-12-25 07:30:00,222.83,EWMA-Adaptive,警告,WARNING,0.6573,交流输入电压自第30点起 EWMA 均值漂移（偏移≈0.4σ，持续越限≥3点）（事件区间 12-25 07:30~12-25 11:00，已持续约3小时）
 BS-002,load_current,负荷电流,A,2026-12-25 10:30:00,32.79,EWMA-Adaptive,警告,WARNING,0.6552,负荷电流自第42点起 EWMA 均值漂移（偏移≈0.6σ，持续越限≥3点）
 BS-007,dc_voltage,直流输出电压,V,2026-12-26 14:15:00,53.26,EWMA-Adaptive,警告,WARNING,0.654,直流输出电压自第153点起 EWMA 均值漂移（偏移≈0.6σ，持续越限≥3点）
 BS-002,battery_temp,蓄电池温度,℃,2026-12-26 09:30:00,26.17,EWMA-Adaptive,警告,WARNING,0.6531,蓄电池温度自第134点起 EWMA 均值漂移（偏移≈0.6σ，持续越限≥3点）

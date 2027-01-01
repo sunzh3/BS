@@ -1,13 +1,13 @@
 {
   "meta": {
     "title": "通信基站动环数据异常分析结果",
-    "generated_at": "2027-01-01 08:46:37",
+    "generated_at": "2027-01-01 09:09:01",
     "station_count": 8,
     "anomaly_total": 180,
     "level_summary": {
       "INFO": 0,
-      "WARNING": 128,
-      "CRITICAL": 52
+      "WARNING": 125,
+      "CRITICAL": 55
     },
     "top_stations": [
       [
@@ -44,7 +44,7 @@
       "station_id": "BS-002",
       "health_score": 0,
       "anomaly_count": 17,
-      "critical_count": 3,
+      "critical_count": 5,
       "main_risks": "交流输入电压、机房温度、直流输出电压"
     },
     {
@@ -86,7 +86,7 @@
       "station_id": "BS-008",
       "health_score": 0,
       "anomaly_count": 22,
-      "critical_count": 11,
+      "critical_count": 12,
       "main_risks": "交流输入电压、机房温度、直流输出电压"
     }
   ],
@@ -116,6 +116,58 @@
       "level_tag": "CRITICAL",
       "confidence": 1.0,
       "reason": "负荷电流自该点起发生均值下探突变（CUSUM 统计量=97.3σ，持续至 12-26 15:45）；经 CUSUM-Slide+EWMA-Adaptive 多算法交叉印证"
+    },
+    {
+      "station_id": "BS-003",
+      "metric_key": "ac_voltage",
+      "metric": "交流输入电压",
+      "unit": "V",
+      "timestamp": "2026-12-25 20:00:00",
+      "value": -3.18,
+      "algorithm": "CUSUM-Slide+EWMA-Adaptive+IRF-RandomForest+RuleThreshold",
+      "level": "严重",
+      "level_tag": "CRITICAL",
+      "confidence": 1.0,
+      "reason": "交流输入电压=0.93V 越限（正常区间[187.0, 242.0]，超幅186.07）；经 CUSUM-Slide+EWMA-Adaptive+IRF-RandomForest+RuleThreshold 多算法交叉印证（事件区间 12-25 20:00~12-26 00:00，已持续约4小时）"
+    },
+    {
+      "station_id": "BS-003",
+      "metric_key": "ac_voltage",
+      "metric": "交流输入电压",
+      "unit": "V",
+      "timestamp": "2026-12-26 02:00:00",
+      "value": 1.63,
+      "algorithm": "IRF-RandomForest+RuleThreshold",
+      "level": "严重",
+      "level_tag": "CRITICAL",
+      "confidence": 1.0,
+      "reason": "交流输入电压=-0.67V 越限（正常区间[187.0, 242.0]，超幅187.67）；经 IRF-RandomForest+RuleThreshold 多算法交叉印证（事件区间 12-26 02:00~12-26 06:00，已持续约4小时）"
+    },
+    {
+      "station_id": "BS-003",
+      "metric_key": "ac_voltage",
+      "metric": "交流输入电压",
+      "unit": "V",
+      "timestamp": "2026-12-26 08:00:00",
+      "value": -3.18,
+      "algorithm": "RuleThreshold",
+      "level": "严重",
+      "level_tag": "CRITICAL",
+      "confidence": 1.0,
+      "reason": "交流输入电压=0.57V 越限（正常区间[187.0, 242.0]，超幅186.43）（事件区间 12-26 08:00~12-26 12:00，已持续约4小时）"
+    },
+    {
+      "station_id": "BS-003",
+      "metric_key": "ac_voltage",
+      "metric": "交流输入电压",
+      "unit": "V",
+      "timestamp": "2026-12-26 14:00:00",
+      "value": -0.05,
+      "algorithm": "RuleThreshold",
+      "level": "严重",
+      "level_tag": "CRITICAL",
+      "confidence": 1.0,
+      "reason": "交流输入电压=-0.05V 越限（正常区间[187.0, 242.0]，超幅187.05）"
     },
     {
       "station_id": "BS-008",
@@ -155,58 +207,6 @@
       "level_tag": "CRITICAL",
       "confidence": 1.0,
       "reason": "交流输入电压=0.35V 越限（正常区间[187.0, 242.0]，超幅186.65）；经 RuleThreshold+ZScore-3sigma 多算法交叉印证"
-    },
-    {
-      "station_id": "BS-003",
-      "metric_key": "ac_voltage",
-      "metric": "交流输入电压",
-      "unit": "V",
-      "timestamp": "2026-12-25 20:00:00",
-      "value": -3.18,
-      "algorithm": "CUSUM-Slide+EWMA-Adaptive+RuleThreshold",
-      "level": "严重",
-      "level_tag": "CRITICAL",
-      "confidence": 1.0,
-      "reason": "交流输入电压=0.93V 越限（正常区间[187.0, 242.0]，超幅186.07）；经 CUSUM-Slide+EWMA-Adaptive+RuleThreshold 多算法交叉印证（事件区间 12-25 20:00~12-26 00:00，已持续约4小时）"
-    },
-    {
-      "station_id": "BS-003",
-      "metric_key": "ac_voltage",
-      "metric": "交流输入电压",
-      "unit": "V",
-      "timestamp": "2026-12-26 02:00:00",
-      "value": 1.63,
-      "algorithm": "RuleThreshold",
-      "level": "严重",
-      "level_tag": "CRITICAL",
-      "confidence": 1.0,
-      "reason": "交流输入电压=-0.67V 越限（正常区间[187.0, 242.0]，超幅187.67）（事件区间 12-26 02:00~12-26 06:00，已持续约4小时）"
-    },
-    {
-      "station_id": "BS-003",
-      "metric_key": "ac_voltage",
-      "metric": "交流输入电压",
-      "unit": "V",
-      "timestamp": "2026-12-26 08:00:00",
-      "value": -3.18,
-      "algorithm": "RuleThreshold",
-      "level": "严重",
-      "level_tag": "CRITICAL",
-      "confidence": 1.0,
-      "reason": "交流输入电压=0.57V 越限（正常区间[187.0, 242.0]，超幅186.43）（事件区间 12-26 08:00~12-26 12:00，已持续约4小时）"
-    },
-    {
-      "station_id": "BS-003",
-      "metric_key": "ac_voltage",
-      "metric": "交流输入电压",
-      "unit": "V",
-      "timestamp": "2026-12-26 14:00:00",
-      "value": -0.05,
-      "algorithm": "RuleThreshold",
-      "level": "严重",
-      "level_tag": "CRITICAL",
-      "confidence": 1.0,
-      "reason": "交流输入电压=-0.05V 越限（正常区间[187.0, 242.0]，超幅187.05）"
     },
     {
       "station_id": "BS-006",
@@ -274,6 +274,19 @@
       "reason": "直流输出电压=53.09 超出箱线图围栏 [53.12, 53.85]；经 IQR-Boxplot+ZScore-3sigma 多算法交叉印证（事件区间 12-26 00:30~12-26 03:00，已持续约2小时）"
     },
     {
+      "station_id": "BS-002",
+      "metric_key": "temperature",
+      "metric": "机房温度",
+      "unit": "℃",
+      "timestamp": "2026-12-25 20:15:00",
+      "value": 39.24,
+      "algorithm": "CUSUM-Slide",
+      "level": "严重",
+      "level_tag": "CRITICAL",
+      "confidence": 1.0,
+      "reason": "机房温度自该点起发生均值上抬突变（CUSUM 统计量=298.5σ，持续至 12-26 15:45）"
+    },
+    {
       "station_id": "BS-003",
       "metric_key": "dc_voltage",
       "metric": "直流输出电压",
@@ -337,19 +350,6 @@
       "level_tag": "CRITICAL",
       "confidence": 1.0,
       "reason": "直流输出电压偏离均值 23.1σ (μ=53.46, σ=0.20)；经 IQR-Boxplot+ZScore-3sigma 多算法交叉印证（事件区间 12-26 08:00~12-26 10:00，已持续约2小时）"
-    },
-    {
-      "station_id": "BS-002",
-      "metric_key": "temperature",
-      "metric": "机房温度",
-      "unit": "℃",
-      "timestamp": "2026-12-25 20:15:00",
-      "value": 39.24,
-      "algorithm": "CUSUM-Slide",
-      "level": "严重",
-      "level_tag": "CRITICAL",
-      "confidence": 1.0,
-      "reason": "机房温度自该点起发生均值上抬突变（CUSUM 统计量=298.5σ，持续至 12-26 15:45）"
     },
     {
       "station_id": "BS-005",
@@ -423,11 +423,24 @@
       "unit": "℃",
       "timestamp": "2026-12-26 12:00:00",
       "value": 39.56,
-      "algorithm": "IQR-Boxplot+RuleThreshold+ZScore-3sigma",
+      "algorithm": "IQR-Boxplot+IRF-RandomForest+RuleThreshold+ZScore-3sigma",
       "level": "严重",
       "level_tag": "CRITICAL",
       "confidence": 1.0,
-      "reason": "机房温度偏离均值 6.3σ (μ=25.61, σ=1.72)；经 IQR-Boxplot+RuleThreshold+ZScore-3sigma 多算法交叉印证（事件区间 12-26 12:00~12-26 14:00，已持续约2小时）"
+      "reason": "机房温度偏离均值 6.3σ (μ=25.61, σ=1.72)；经 IQR-Boxplot+IRF-RandomForest+RuleThreshold+ZScore-3sigma 多算法交叉印证（事件区间 12-26 12:00~12-26 14:00，已持续约2小时）"
+    },
+    {
+      "station_id": "BS-008",
+      "metric_key": "temperature",
+      "metric": "机房温度",
+      "unit": "℃",
+      "timestamp": "2026-12-26 07:45:00",
+      "value": 35.37,
+      "algorithm": "ZScore-3sigma",
+      "level": "严重",
+      "level_tag": "CRITICAL",
+      "confidence": 0.9944,
+      "reason": "机房温度偏离均值 3.9σ (μ=25.61, σ=1.72)（事件区间 12-26 07:45~12-26 10:00，已持续约2小时）"
     },
     {
       "station_id": "BS-008",
@@ -469,17 +482,17 @@
       "reason": "负荷电流自该点起发生均值上抬突变（CUSUM 统计量=4.6σ）；经 CUSUM-Slide+EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma 多算法交叉印证"
     },
     {
-      "station_id": "BS-008",
+      "station_id": "BS-002",
       "metric_key": "temperature",
       "metric": "机房温度",
       "unit": "℃",
-      "timestamp": "2026-12-26 07:45:00",
-      "value": 35.37,
-      "algorithm": "ZScore-3sigma",
+      "timestamp": "2026-12-25 14:30:00",
+      "value": 26.57,
+      "algorithm": "EWMA-Adaptive+IRF-RandomForest",
       "level": "严重",
       "level_tag": "CRITICAL",
-      "confidence": 0.9448,
-      "reason": "机房温度偏离均值 3.9σ (μ=25.61, σ=1.72)（事件区间 12-26 07:45~12-26 10:00，已持续约2小时）"
+      "confidence": 0.799,
+      "reason": "机房温度自第58点起 EWMA 均值漂移（偏移≈0.7σ，持续越限≥3点）；经 EWMA-Adaptive+IRF-RandomForest 多算法交叉印证（事件区间 12-25 14:30~12-25 18:30，已持续约4小时）"
     },
     {
       "station_id": "BS-001",
@@ -493,6 +506,32 @@
       "level_tag": "CRITICAL",
       "confidence": 0.7981,
       "reason": "蓄电池温度自第120点起 EWMA 均值漂移（偏移≈1.3σ，持续越限≥3点）；经 EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma 多算法交叉印证（事件区间 12-26 06:00~12-26 10:00，已持续约4小时）"
+    },
+    {
+      "station_id": "BS-008",
+      "metric_key": "ac_voltage",
+      "metric": "交流输入电压",
+      "unit": "V",
+      "timestamp": "2026-12-25 03:00:00",
+      "value": 218.32,
+      "algorithm": "EWMA-Adaptive",
+      "level": "严重",
+      "level_tag": "CRITICAL",
+      "confidence": 0.7878,
+      "reason": "交流输入电压自第12点起 EWMA 均值漂移（偏移≈0.4σ，持续越限≥3点）（事件区间 12-25 03:00~12-25 07:00，已持续约4小时）"
+    },
+    {
+      "station_id": "BS-002",
+      "metric_key": "temperature",
+      "metric": "机房温度",
+      "unit": "℃",
+      "timestamp": "2026-12-25 08:45:00",
+      "value": 26.64,
+      "algorithm": "IRF-RandomForest",
+      "level": "严重",
+      "level_tag": "CRITICAL",
+      "confidence": 0.7658,
+      "reason": "机房温度经改进随机森林判定异常（P=0.57，OOB-F1≈0.59，关键特征:hour_sin，持续 08:45~10:15）（事件区间 12-25 08:45~12-25 12:00，已持续约3小时）"
     },
     {
       "station_id": "BS-007",
@@ -798,13 +837,13 @@
       "metric_key": "temperature",
       "metric": "机房温度",
       "unit": "℃",
-      "timestamp": "2026-12-26 12:15:00",
-      "value": 39.24,
-      "algorithm": "RuleThreshold",
+      "timestamp": "2026-12-26 08:45:00",
+      "value": 39.15,
+      "algorithm": "IRF-RandomForest+RuleThreshold",
       "level": "警告",
       "level_tag": "WARNING",
       "confidence": 1.0,
-      "reason": "机房温度=38.41℃ 越限（正常区间[5.0, 35.0]，超幅3.41）（事件区间 12-26 12:15~12-26 15:00，已持续约2小时）"
+      "reason": "机房温度=36.28℃ 越限（正常区间[5.0, 35.0]，超幅1.28）；经 IRF-RandomForest+RuleThreshold 多算法交叉印证（事件区间 12-26 08:45~12-26 12:15，已持续约3小时）"
     },
     {
       "station_id": "BS-004",
@@ -818,19 +857,6 @@
       "level_tag": "WARNING",
       "confidence": 0.9326,
       "reason": "交流输入电压偏离均值 4.6σ (μ=219.54, σ=1.99)；经 EWMA-Adaptive+IQR-Boxplot+ZScore-3sigma 多算法交叉印证（事件区间 12-25 15:30~12-25 19:30，已持续约4小时）"
-    },
-    {
-      "station_id": "BS-002",
-      "metric_key": "temperature",
-      "metric": "机房温度",
-      "unit": "℃",
-      "timestamp": "2026-12-26 07:45:00",
-      "value": 37.03,
-      "algorithm": "RuleThreshold",
-      "level": "警告",
-      "level_tag": "WARNING",
-      "confidence": 0.9024,
-      "reason": "机房温度=35.38℃ 越限（正常区间[5.0, 35.0]，超幅0.38）（事件区间 12-26 07:45~12-26 11:45，已持续约4小时）"
     },
     {
       "station_id": "BS-002",
@@ -1429,19 +1455,6 @@
       "level_tag": "WARNING",
       "confidence": 0.6907,
       "reason": "交流输入电压自第93点起 EWMA 均值漂移（偏移≈0.4σ，持续越限≥3点）（事件区间 12-25 23:15~12-26 01:00，已持续约1小时）"
-    },
-    {
-      "station_id": "BS-002",
-      "metric_key": "temperature",
-      "metric": "机房温度",
-      "unit": "℃",
-      "timestamp": "2026-12-25 12:00:00",
-      "value": 26.64,
-      "algorithm": "EWMA-Adaptive",
-      "level": "警告",
-      "level_tag": "WARNING",
-      "confidence": 0.6883,
-      "reason": "机房温度自第48点起 EWMA 均值漂移（偏移≈0.6σ，持续越限≥3点）（事件区间 12-25 12:00~12-25 14:30，已持续约2小时）"
     },
     {
       "station_id": "BS-006",
@@ -2107,19 +2120,6 @@
       "reason": "负荷电流自第28点起 EWMA 均值漂移（偏移≈0.6σ，持续越限≥3点）"
     },
     {
-      "station_id": "BS-008",
-      "metric_key": "ac_voltage",
-      "metric": "交流输入电压",
-      "unit": "V",
-      "timestamp": "2026-12-25 07:30:00",
-      "value": 222.83,
-      "algorithm": "EWMA-Adaptive",
-      "level": "警告",
-      "level_tag": "WARNING",
-      "confidence": 0.6573,
-      "reason": "交流输入电压自第30点起 EWMA 均值漂移（偏移≈0.4σ，持续越限≥3点）（事件区间 12-25 07:30~12-25 11:00，已持续约3小时）"
-    },
-    {
       "station_id": "BS-002",
       "metric_key": "load_current",
       "metric": "负荷电流",
@@ -2431,5 +2431,83 @@
       "confidence": 0.59,
       "reason": "负荷电流=33.59 超出箱线图围栏 [27.20, 33.05]；经 IQR-Boxplot+ZScore-3sigma 多算法交叉印证"
     }
-  ]
+  ],
+  "random_forest_model": {
+    "algorithm": "ImprovedRandomForest (semi-supervised)",
+    "improvements": [
+      "弱标签邻域净化(去毛刺)",
+      "类别不平衡逆先验加权投票",
+      "时间块交叉验证防泄漏+OOB评估"
+    ],
+    "per_series_metrics": {
+      "BS-002/temperature": {
+        "oob_accuracy": 0.7166,
+        "precision": 0.459,
+        "recall": 0.8661,
+        "f1": 0.5928,
+        "n_oob": 1571,
+        "n_folds": 3,
+        "feature_importance": {
+          "hour_sin": 0.0979,
+          "hour_cos": 0.0729,
+          "value": 0.0,
+          "diff1": 0.0,
+          "diff2": 0.0,
+          "robust_z": 0.0,
+          "ewma_dev": 0.0
+        }
+      },
+      "BS-003/ac_voltage": {
+        "oob_accuracy": 0.6768,
+        "precision": 0.6338,
+        "recall": 0.8413,
+        "f1": 0.7046,
+        "n_oob": 2115,
+        "n_folds": 4,
+        "feature_importance": {
+          "ewma_dev": 0.0479,
+          "diff1": 0.0208,
+          "value": 0.0,
+          "diff2": 0.0,
+          "robust_z": 0.0,
+          "hour_sin": 0.0,
+          "hour_cos": 0.0
+        }
+      },
+      "BS-008/temperature": {
+        "oob_accuracy": 0.6683,
+        "precision": 0.3179,
+        "recall": 0.9516,
+        "f1": 0.4686,
+        "n_oob": 1571,
+        "n_folds": 3,
+        "feature_importance": {
+          "value": 0.1292,
+          "hour_cos": 0.0208,
+          "hour_sin": 0.0146,
+          "diff1": 0.0125,
+          "robust_z": 0.0062,
+          "diff2": 0.0,
+          "ewma_dev": 0.0
+        }
+      },
+      "BS-008/ac_voltage": {
+        "oob_accuracy": 0.7269,
+        "precision": 0.5012,
+        "recall": 0.9178,
+        "f1": 0.6369,
+        "n_oob": 2115,
+        "n_folds": 4,
+        "feature_importance": {
+          "hour_cos": 0.1208,
+          "diff2": 0.0229,
+          "robust_z": 0.0229,
+          "ewma_dev": 0.0188,
+          "diff1": 0.0167,
+          "value": 0.0146,
+          "hour_sin": 0.0125
+        }
+      }
+    }
+  }
 }

@@ -12,6 +12,7 @@ base_station_monitor/
 ├── data_reader.py         # 数据输入模块：BaseDataReader(ABC) + Csv/Txt 读取器 + 工厂
 ├── data_generator.py      # 仿真数据源：SimulationDataSource（注入5类故障剧本）
 ├── anomaly_algorithms.py  # 算法层：BaseAnomalyDetector(ABC) + 5种检测器 + 融合器
+├── random_forest.py       # 机器学习层：自实现CART/随机森林 + 改进随机森林检测器(IRF)
 ├── data_analyzer.py       # 核心业务编排：DataAnalyzer + StationProfile（健康度评分）
 ├── result_exporter.py     # 结果展示模块：BaseExporter(ABC) + Console/Csv/Json/Html/Chart
 └── main.py                # 外观类 BaseStationMonitorSystem（流程编排，唯一入口 run()）
@@ -40,7 +41,14 @@ base_station_monitor/
 3. **IQR 箱线图** —— 四分位距围栏离群检测；
 4. **EWMA-Adaptive** —— 改进：启动期方差自适应控制限 + 连续 m 点确认，检出持续小幅漂移并抑制误报；
 5. **CUSUM-Slide** —— 创新：滑动历史基线 μ0 替代固定目标值，适应基站昼夜负载周期，对缓变趋势最灵敏；
-6. **EnsembleFusion** —— 融合策略：时间桶去重 → 置信度加权投票 → ≥2 算法交叉印证自动升级告警级别 → 事件级压缩（起止时间/峰值）。
+6. **IRF-RandomForest（改进随机森林）** —— 半监督机器学习分支（`random_forest.py`，自实现 CART + 森林，不依赖 sklearn）：
+   - 特征工程：当前值、一/二阶差分、鲁棒滚动 z-score、EWMA 偏移、日内周期 sin/cos 编码；
+   - 弱标签自学习：由规则阈值自动生成训练标签，免人工标注；
+   - **改进A 训练样本净化**：正例须邻域越限比例达标（剔除传感器毛刺噪声标签）；
+   - **改进B 类别不平衡加权投票**：叶节点类频率按逆类先验归一化后跨树平均，提升少数类（故障）召回；
+   - **改进C 时间块交叉验证 + OOB 评估**：按时间切块轮转训练/测试防时序泄漏，袋外样本估计 P/R/F1 并计算置换特征重要性；
+   - 输出异常概率曲线与关键判障特征解释，接入融合层参与交叉印证升级。
+7. **EnsembleFusion** —— 融合策略：时间桶去重 → 置信度加权投票 → ≥2 算法交叉印证自动升级告警级别 → 事件级压缩（起止时间/峰值）。
 
 派生功能：基站健康度评分（扣分模型 `100 - Σ(level²·conf·3)`）、风险排名。
 
@@ -52,15 +60,17 @@ pip install numpy matplotlib pandas        # pandas 可选
 python -m base_station_monitor.main                       # 自动生成模拟数据并分析 CSV
 python -m base_station_monitor.main --input base_station_monitor/data/motion_env_data.txt   # 读取 TXT
 python -m base_station_monitor.main --no-charts           # 跳过绘图
+python -m base_station_monitor.main --no-random-forest    # 禁用改进随机森林分支（对比演示）
 ```
 
 ## 五、结果输出（output/ 目录）
 
 | 文件 | 说明 |
 |---|---|
-| 控制台 | 摘要 + 基站健康度排名条形图 + Top15 严重异常明细 |
+| 控制台 | 摘要 + 基站健康度排名条形图 + Top15 严重异常明细 + IRF 模型 OOB 评估表 |
 | `anomaly_details.csv` | 异常明细（utf-8-sig，Excel 直接打开） |
-| `analysis_result.json` | 结构化结果（meta 统计 + 健康表 + 异常列表） |
-| `analysis_report.html` | 带样式分析报告（卡片/表格/进度条） |
+| `analysis_result.json` | 结构化结果（meta 统计 + 健康表 + 异常列表 + random_forest_model 评估） |
+| `analysis_report.html` | 带样式分析报告（卡片/表格/进度条 + IRF 模型质量小节） |
 | `chart_timeseries.png` | 重点基站指标时序曲线 + 异常点分级标注 |
 | `chart_statistics.png` | 各站异常堆叠柱状图 + 告警级别占比饼图 |
+| `chart_random_forest.png` | 改进随机森林专题：异常概率曲线 + 弱标签对照 + 置换特征重要性 |

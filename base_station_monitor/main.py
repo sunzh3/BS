@@ -29,7 +29,8 @@ from .data_generator import build_default_dataset
 from .data_reader import DataReaderFactory, DataSourceError
 from .models import AlertLevel
 from .result_exporter import (ChartExporter, ConsoleExporter, CsvExporter,
-                              HtmlExporter, JsonExporter)
+                              HtmlExporter, JsonExporter,
+                              RandomForestChartExporter)
 
 PKG_ROOT = Path(__file__).resolve().parent
 
@@ -39,18 +40,23 @@ class BaseStationMonitorSystem:
 
     def __init__(self, input_path: str | Path,
                  output_dir: str | Path = None,
-                 enable_charts: bool = True):
+                 enable_charts: bool = True,
+                 enable_random_forest: bool = True):
         self.input_path = Path(input_path)
         self.output_dir = Path(output_dir or PKG_ROOT / "output")
         self.enable_charts = enable_charts
         self.reader = DataReaderFactory.create(self.input_path)
-        self.analyzer = DataAnalyzer()
+        self.analyzer = DataAnalyzer(
+            include_random_forest=enable_random_forest)
         self.exporters = [ConsoleExporter(self.output_dir),
                           CsvExporter(self.output_dir),
                           JsonExporter(self.output_dir),
                           HtmlExporter(self.output_dir)]
         if enable_charts:
             self.exporters.append(ChartExporter(self.output_dir))
+            if enable_random_forest:
+                self.exporters.append(
+                    RandomForestChartExporter(self.output_dir))
 
     # ------------------------------------------------------------------
     def run(self) -> int:
@@ -106,6 +112,8 @@ def parse_args(argv=None):
                         help="结果输出目录，默认 base_station_monitor/output")
     parser.add_argument("--no-charts", action="store_true",
                         help="不生成 PNG 可视化图表")
+    parser.add_argument("--no-random-forest", action="store_true",
+                        help="禁用改进随机森林检测分支（仅保留规则+统计算法）")
     return parser.parse_args(argv)
 
 
@@ -123,7 +131,9 @@ def main(argv=None) -> int:
         input_path = csv_path
     system = BaseStationMonitorSystem(input_path,
                                       output_dir=args.output,
-                                      enable_charts=not args.no_charts)
+                                      enable_charts=not args.no_charts,
+                                      enable_random_forest=(
+                                          not args.no_random_forest))
     return system.run()
 
 

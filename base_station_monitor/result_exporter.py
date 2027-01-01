@@ -9,6 +9,8 @@ result_exporter.py —— 结果展示与导出模块
     * JsonExporter      JSON 结构化结果（供系统间交换）
     * HtmlExporter      HTML 分析报告（可直接浏览器打开，含样式）
     * ChartExporter     matplotlib 可视化图（时序曲线 + 异常标注 + 统计图）
+    * RandomForestChartExporter  改进随机森林专题图（异常概率曲线 +
+                                  置换特征重要性）
 
 低耦合：所有导出器只依赖 AnalysisReport / DataAnalyzer 的公开接口。
 """
@@ -23,8 +25,10 @@ from typing import List, Optional
 
 import numpy as np
 
+from .anomaly_algorithms import RuleBasedDetector
 from .data_analyzer import DataAnalyzer
 from .models import AlertLevel, AnalysisReport, MetricType
+from .random_forest import RandomForestClassifierLite
 
 LEVEL_COLOR = {"CRITICAL": "#d9534f", "WARNING": "#f0ad4e",
                "INFO": "#5bc0de"}
@@ -74,6 +78,22 @@ class ConsoleExporter(BaseExporter):
                   f"值={a.value:>8.2f} 置信={a.confidence:.2f} "
                   f"算法={a.algorithm}")
             print(f"      原因: {a.reason}")
+
+        # ---- 改进随机森林模型质量摘要 ----
+        model_eval = analyzer.model_evaluation() if analyzer else {}
+        if model_eval:
+            print("\n【改进随机森林(IRF)模型质量 · OOB袋外评估】")
+            print(f"{'基站/指标':<24}{'准确率':>8}{'查准P':>8}"
+                  f"{'查全R':>8}{'F1':>8}  关键特征Top3")
+            print("-" * 78)
+            for key, m in sorted(model_eval.items()):
+                fi = m.get("feature_importance", {})
+                top3 = "、".join(list(fi)[:3]) if fi else "-"
+                print(f"{key:<26}{m.get('oob_accuracy', 0):>8.3f}"
+                      f"{m.get('precision', 0):>8.3f}"
+                      f"{m.get('recall', 0):>8.3f}"
+                      f"{m.get('f1', 0):>8.3f}  {top3}")
+            print("-" * 78)
         return None
 
 
@@ -123,6 +143,16 @@ class JsonExporter(BaseExporter):
                     "station_id": sid, "health_score": score,
                     "anomaly_count": n, "critical_count": crit,
                     "main_risks": risk})
+            # 改进随机森林模型质量评估（OOB 指标 + 置换特征重要性）
+            model_eval = analyzer.model_evaluation()
+            if model_eval:
+                payload["random_forest_model"] = {
+                    "algorithm": "ImprovedRandomForest (semi-supervised)",
+                    "improvements": [
+                        "弱标签邻域净化(去毛刺)",
+                        "类别不平衡逆先验加权投票",
+                        "时间块交叉验证防泄漏+OOB评估"],
+                    "per_series_metrics": model_eval}
         path = self.output_dir / self.filename
         with open(path, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, indent=2)
@@ -164,6 +194,32 @@ class HtmlExporter(BaseExporter):
                 f"<td>{a.confidence:.2f}</td><td class='rs'>{a.reason}</td>"
                 f"</tr>")
 
+        # ---- 改进随机森林模型质量小节 ----
+        rf_section = ""
+        if analyzer is not None:
+            model_eval = analyzer.model_evaluation()
+            if model_eval:
+                rows = ""
+                for series_key, m in sorted(model_eval.items()):
+                    fi = m.get("feature_importance", {})
+                    top3 = "、".join(list(fi)[:3]) if fi else "-"
+                    rows += (
+                        f"<tr><td>{series_key}</td>"
+                        f"<td>{m.get('oob_accuracy', '-')}</td>"
+                        f"<td>{m.get('precision', '-')}</td>"
+                        f"<td>{m.get('recall', '-')}</td>"
+                        f"<td>{m.get('f1', '-')}</td>"
+                        f"<td>{m.get('n_folds', '-')}折</td>"
+                        f"<td>{top3}</td></tr>")
+                rf_section = f"""
+<h2>三、改进随机森林（IRF）模型质量评估</h2>
+<p style="font-size:13px;color:#555">半监督学习：规则弱标签 + 邻域净化 +
+类别不平衡加权投票 + 时间块交叉验证（防时序泄漏）。下表为各序列袋外(OOB)
+指标与置换特征重要性 Top3。</p>
+<table><tr><th>基站/指标</th><th>OOB准确率</th><th>查准率P</th>
+<th>查全率R</th><th>F1</th><th>CV折数</th>
+<th>关键特征(Top3)</th></tr>{rows}</table>"""
+
         html = f"""<!DOCTYPE html>
 <html lang="zh"><head><meta charset="utf-8">
 <title>基站动环异常分析报告</title>
@@ -203,8 +259,9 @@ class HtmlExporter(BaseExporter):
 <h2>二、异常明细（按级别与置信度排序）</h2>
 <table><tr><th>级别</th><th>基站</th><th>指标</th><th>发生时间</th>
 <th>观测值</th><th>检出算法</th><th>置信度</th><th>异常原因描述</th>
-</tr>{anomaly_rows}</table>
-<footer>课程设计作品 · 面向对象架构 · 多算法融合检测（Rule/ZScore/IQR/EWMA/CUSUM）</footer>
+</tr>{anomaly_rows}</table>{rf_section}
+<footer>课程设计作品 · 面向对象架构 · 多算法融合检测
+（Rule/ZScore/IQR/EWMA/CUSUM/改进随机森林IRF）</footer>
 </body></html>"""
         path = self.output_dir / self.filename
         path.write_text(html, encoding="utf-8")
@@ -343,3 +400,117 @@ class ChartExporter(BaseExporter):
         for p in paths:
             print(f"[Exporter] 可视化图表 -> {p}")
         return paths
+
+
+# ----------------------------------------------------------------------
+class RandomForestChartExporter(BaseExporter):
+    """
+    图3：改进随机森林专题图
+      左：重点序列的异常概率曲线（模型输出 P(anomaly|特征)）+ 阈值线
+          + 弱标签(去噪后)散点对照，直观展示模型学到的故障区间；
+      右：全局置换特征重要性条形图（Top8），解释模型判障依据。
+    """
+
+    def __init__(self, output_dir="output", dpi: int = 130):
+        super().__init__(output_dir)
+        self.dpi = dpi
+
+    def export(self, report, analyzer=None):
+        det = getattr(analyzer, "rf_detector", None) if analyzer else None
+        if det is None or not det.last_metrics:
+            return None     # 未启用/无训练样本时静默跳过
+
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import matplotlib.dates as mdates
+        from .random_forest import build_features   # 复用特征工程做概率推理
+
+        ChartExporter._setup_cn_font()
+
+        # ---- 选取有故障证据且 OOB-F1 最高的前 3 个序列 ----
+        ranked = sorted(det.last_metrics.items(),
+                        key=lambda kv: -kv[1].get("f1", 0))[:3]
+        n_rows = len(ranked) + 1
+        fig, axes = plt.subplots(n_rows, 2, figsize=(12, 2.9 * n_rows),
+                                 gridspec_kw={"width_ratios": [2.4, 1]})
+        if n_rows == 1:
+            axes = axes.reshape(1, 2)
+
+        # 汇总全局特征重要性（跨序列求均值）
+        imp_sum, imp_cnt = {}, {}
+        for _, m in det.last_metrics.items():
+            for k, v in m.get("feature_importance", {}).items():
+                imp_sum[k] = imp_sum.get(k, 0.0) + v
+                imp_cnt[k] = imp_cnt.get(k, 0) + 1
+        global_imp = {k: imp_sum[k] / imp_cnt[k] for k in imp_sum}
+
+        for row, (key, m) in enumerate(ranked):
+            sid, mkey = key.split("/")
+            ax = axes[row][0]
+            prof = analyzer.profiles.get(sid)
+            metric = MetricType.from_key(mkey)
+            if prof is None or metric is None:
+                continue
+            ts, arr = prof.timestamps, prof.arrays[mkey]
+            mask = ~np.isnan(arr)
+            lo, hi = RuleBasedDetector.RULES.get(mkey, (-np.inf, np.inf))
+            y_raw = ((arr > hi) | (arr < lo)).astype(int)
+            y_clean = det._denoise_labels(y_raw)
+            X = build_features(ts, arr)
+            valid_idx = np.where(mask)[0]
+            clf = RandomForestClassifierLite(
+                n_estimators=det.n_estimators, max_depth=det.max_depth,
+                min_samples_leaf=det.min_samples_leaf, seed=det.seed)
+            clf.fit(X[valid_idx], y_clean[valid_idx])
+            proba = np.full(len(arr), np.nan)
+            proba[valid_idx] = clf.predict_proba(X[valid_idx])[:, 1]
+
+            ax.plot(ts, arr, lw=1.1, color="#1f6feb",
+                    label=metric.cn_name + f"({metric.unit})")
+            ax.axhline(hi, ls="--", lw=.8, color="#d9534f", alpha=.7)
+            ax.axhline(lo, ls="--", lw=.8, color="#5bc0de", alpha=.7)
+            ax.set_ylabel(metric.cn_name, fontsize=9)
+            ax2 = ax.twinx()
+            ax2.plot(ts, proba, lw=1.4, color="#8250df", alpha=.85,
+                     label="IRF异常概率")
+            ax2.axhline(det.prob_threshold, ls=":", lw=1, color="#8250df",
+                        alpha=.6)
+            pos = np.where(y_clean == 1)[0]
+            ax2.scatter([ts[i] for i in pos],
+                        [proba[i] for i in pos], s=10, color="#d9534f",
+                        zorder=5, label="净化后弱标签")
+            ax2.set_ylim(-0.05, 1.35)
+            ax2.set_ylabel("P(anomaly)", fontsize=9, color="#8250df")
+            h1, l1 = ax.get_legend_handles_labels()
+            h2, l2 = ax2.get_legend_handles_labels()
+            ax.legend(h1 + h2, l1 + l2, fontsize=7, loc="upper left")
+            ax.set_title(f"{sid}·{metric.cn_name}  "
+                         f"(OOB F1={m.get('f1', 0):.3f}, "
+                         f"P={m.get('precision', 0):.3f}, "
+                         f"R={m.get('recall', 0):.3f})", fontsize=10)
+            ax.grid(alpha=.25)
+            ax.xaxis.set_major_formatter(
+                mdates.DateFormatter("%m-%d %H:%M"))
+            axes[row][1].axis("off")
+
+        # ---- 右下：全局特征重要性 ----
+        ax_imp = axes[-1][1]
+        ax_imp.axis("on")
+        items = sorted(global_imp.items(), key=lambda kv: kv[1]) \
+            [-8:]
+        names = [k for k, _ in items]
+        vals = [max(v, 0.0) for _, v in items]
+        ax_imp.barh(names, vals, color="#8250df", alpha=.75)
+        ax_imp.set_title("置换特征重要性（全局均值）", fontsize=10)
+        ax_imp.tick_params(labelsize=8)
+        ax_imp.grid(axis="x", alpha=.25)
+
+        fig.suptitle("图3  改进随机森林(IRF)：异常概率曲线与特征重要性",
+                     fontsize=13)
+        fig.tight_layout(rect=(0, 0, 1, 0.97))
+        path = self.output_dir / "chart_random_forest.png"
+        fig.savefig(path, dpi=self.dpi)
+        plt.close(fig)
+        print(f"[Exporter] 随机森林专题图 -> {path}")
+        return path

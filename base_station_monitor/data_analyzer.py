@@ -23,17 +23,25 @@ from .anomaly_algorithms import (BaseAnomalyDetector, CusumDetector,
                                  ZScoreDetector, records_to_series)
 from .models import AlertLevel, AnalysisReport, Anomaly, MetricType, \
     SensorRecord
+from .random_forest import ImprovedRandomForestDetector
 
 
-def default_detector_pipeline() -> List[BaseAnomalyDetector]:
-    """默认算法流水线：规则 + 统计 + 时序突变检测"""
-    return [
+def default_detector_pipeline(
+        include_random_forest: bool = True
+) -> List[BaseAnomalyDetector]:
+    """默认算法流水线：规则 + 统计 + 时序突变检测 (+ 改进随机森林)"""
+    detectors: List[BaseAnomalyDetector] = [
         RuleBasedDetector(),
         ZScoreDetector(k=3.0),
         IQRDetector(factor=1.5),
         EwmaDetector(lam=0.2, L=2.7, consec=3),
         CusumDetector(baseline_window=48, k_sigma=0.5, h_sigma=4.0),
     ]
+    if include_random_forest:
+        # 机器学习分支：半监督改进随机森林（弱标签自学习，无需人工标注）
+        detectors.append(ImprovedRandomForestDetector(
+            n_estimators=40, max_depth=6, prob_threshold=0.55))
+    return detectors
 
 
 class StationProfile:
@@ -71,22 +79,40 @@ class DataAnalyzer:
 
     def __init__(self,
                  detectors: Optional[List[BaseAnomalyDetector]] = None,
-                 fusion_weights: Optional[Dict[str, float]] = None):
+                 fusion_weights: Optional[Dict[str, float]] = None,
+                 include_random_forest: bool = True):
         # 依赖注入：允许外部传入自定义算法集合
-        self.detectors = detectors or default_detector_pipeline()
-        # 先验可靠性权重：规则最可靠 > CUSUM/EWMA > IQR/z-score
+        self.detectors = detectors or default_detector_pipeline(
+            include_random_forest=include_random_forest)
+        # 先验可靠性权重：规则最可靠 > CUSUM/EWMA > IQR/z-score；
+        # 改进随机森林经交叉验证评估后给予较高权重（模型自学习证据）
         self.fusion_weights = fusion_weights or {
             "RuleThreshold": 1.2,
             "CUSUM-Slide": 1.1,
             "EWMA-Adaptive": 1.05,
             "ZScore-3sigma": 0.9,
             "IQR-Boxplot": 0.8,
+            "IRF-RandomForest": 1.15,
         }
         # 事件压缩参数（可由外部调整）
         self.bucket_minutes = 120      # 融合时间桶
         self.max_events_per_metric = 4  # 每站每指标最多保留的异常事件数
         self.profiles: Dict[str, StationProfile] = {}
         self.candidate_count: int = 0     # 融合前候选异常数（用于评估去重效果）
+
+    # ------------------------------------------------------------------
+    @property
+    def rf_detector(self) -> Optional[ImprovedRandomForestDetector]:
+        """返回流水线中的改进随机森林检测器（若存在），供读取模型评估"""
+        for det in self.detectors:
+            if isinstance(det, ImprovedRandomForestDetector):
+                return det
+        return None
+
+    def model_evaluation(self) -> Dict[str, dict]:
+        """改进随机森林的训练质量报告：{站点/指标: OOB指标+特征重要性}"""
+        det = self.rf_detector
+        return dict(det.last_metrics) if det else {}
 
     # ------------------------------------------------------------------
     def analyze(self, records: List[SensorRecord]) -> AnalysisReport:
