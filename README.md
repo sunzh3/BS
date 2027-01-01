@@ -11,7 +11,7 @@ base_station_monitor/
 │                          #   SensorRecord/Anomaly(dataclass)、AnalysisReport(聚合容器)
 ├── data_reader.py         # 数据输入模块：BaseDataReader(ABC) + Csv/Txt 读取器 + 工厂
 ├── data_generator.py      # 仿真数据源：SimulationDataSource（注入5类故障剧本）
-├── anomaly_algorithms.py  # 算法层：BaseAnomalyDetector(ABC) + 5种检测器 + 融合器
+├── anomaly_algorithms.py  # 算法层：BaseAnomalyDetector(ABC) + 2种检测器 + 独立融合编排组件
 ├── random_forest.py       # 机器学习层：自实现CART/随机森林 + 改进随机森林检测器(IRF)
 ├── data_analyzer.py       # 核心业务编排：DataAnalyzer + StationProfile（健康度评分）
 ├── result_exporter.py     # 结果展示模块：BaseExporter(ABC) + Console/Csv/Json/Html/Chart
@@ -23,7 +23,7 @@ base_station_monitor/
 | 模式/原则 | 体现位置 |
 |---|---|
 | 抽象基类 + 模板方法 | `BaseDataReader.read()`、`BaseAnomalyDetector.detect()`、`BaseExporter.export()` |
-| 策略模式 | 各检测算法可插拔组合（依赖注入进 `DataAnalyzer`） |
+| 策略模式 | 继承 `BaseAnomalyDetector` 的检测算法（规则阈值/稳健Z-Score/IRF）可插拔组合，依赖注入进 `DataAnalyzer`；融合层为独立编排组件，不在此策略体系内 |
 | 工厂模式 | `DataReaderFactory` 按扩展名注册/创建读取器（开闭原则，新增格式只加子类） |
 | 外观模式 | `BaseStationMonitorSystem` 对外仅暴露 `run()` |
 | 单一职责/低耦合 | 读取、分析、导出三层互不依赖实现细节，仅通过 `SensorRecord` / `AnalysisReport` 数据结构传递 |
@@ -38,17 +38,14 @@ base_station_monitor/
 
 1. **RuleThreshold** —— 阈值规则（参考 YD/T 电源维护规程），含门磁/水浸离散告警；
 2. **ZScore-3σ** —— 改进：用中位数/MAD 鲁棒统计量代替均值/标准差，防止异常样本污染统计量；
-3. **IQR 箱线图** —— 四分位距围栏离群检测；
-4. **EWMA-Adaptive** —— 改进：启动期方差自适应控制限 + 连续 m 点确认，检出持续小幅漂移并抑制误报；
-5. **CUSUM-Slide** —— 创新：滑动历史基线 μ0 替代固定目标值，适应基站昼夜负载周期，对缓变趋势最灵敏；
-6. **IRF-RandomForest（改进随机森林）** —— 半监督机器学习分支（`random_forest.py`，自实现 CART + 森林，不依赖 sklearn）：
+3. **IRF-RandomForest（改进随机森林）** —— 半监督机器学习分支（`random_forest.py`，自实现 CART + 森林，不依赖 sklearn）：
    - 特征工程：当前值、一/二阶差分、鲁棒滚动 z-score、EWMA 偏移、日内周期 sin/cos 编码；
    - 弱标签自学习：由规则阈值自动生成训练标签，免人工标注；
    - **改进A 训练样本净化**：正例须邻域越限比例达标（剔除传感器毛刺噪声标签）；
    - **改进B 类别不平衡加权投票**：叶节点类频率按逆类先验归一化后跨树平均，提升少数类（故障）召回；
    - **改进C 时间块交叉验证 + OOB 评估**：按时间切块轮转训练/测试防时序泄漏，袋外样本估计 P/R/F1 并计算置换特征重要性；
    - 输出异常概率曲线与关键判障特征解释，接入融合层参与交叉印证升级。
-7. **EnsembleFusion** —— 融合策略：时间桶去重 → 置信度加权投票 → ≥2 算法交叉印证自动升级告警级别 → 事件级压缩（起止时间/峰值）。
+4. **EnsembleFusion（融合编排组件）** —— 独立编排组件：`EnsembleFusionDetector` 不继承 `BaseAnomalyDetector`（其输入是多路检测器的结果列表而非原始时序，职责是编排聚合而非单路检测），流程为时间桶去重 → 置信度加权投票 → ≥2 算法交叉印证自动升级告警级别 → 事件级压缩（起止时间/峰值）。
 
 派生功能：基站健康度评分（扣分模型 `100 - Σ(level²·conf·3)`）、风险排名。
 
