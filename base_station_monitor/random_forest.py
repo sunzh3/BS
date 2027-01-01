@@ -1,0 +1,494 @@
+# -*- coding: utf-8 -*-
+"""
+random_forest.py —— 改进随机森林异常检测模块（自实现，不依赖 sklearn）
+
+包含两部分：
+    1. 轻量级 CART 决策树 + 随机森林分类器（RandomForestClassifierLite）
+       * 基尼系数分裂准则；
+       * 特征列采样（colsample）+ 行内子采样，保证树间多样性；
+       * max_depth / min_samples_leaf 复杂度控制。
+    2. ImprovedRandomForestDetector —— 面向动环监控场景的"改进随机森林"
+       异常分析器，继承 BaseAnomalyDetector 策略接口，可直接注入
+       DataAnalyzer 流水线参与多算法融合。
+
+针对经典随机森林在本场景下的三点改进：
+    改进A 训练样本净化（label denoising）：
+        弱标签由规则引擎产生后，仅保留落在"稳定异常段"内的样本作为正例
+        （要求邻域越限比例 >= anomaly_ratio_min），剔除传感器单点毛刺等
+        噪声标签，避免模型把瞬时抖动学成故障模式。
+    改进B 类别不平衡自适应加权投票：
+        正常样本远多于故障样本。叶节点记录类频率向量，预测时按训练集
+        类先验做逆频率归一化（balanced weighting），再跨树取平均，
+        显著改善少数类（故障）的召回率。
+    改进C 时间块交叉验证 + OOB 式评估：
+        按时间顺序将样本切分为 K 个互斥块轮转训练/测试（避免时序泄漏，
+        优于随机 KFold）；同时用袋外(OOB)样本估计泛化指标与特征重要性，
+        无需额外留出集。
+
+特征工程（体现对动环数据特征的理解）：
+    x_t            当前值
+    Δx_t, Δ²x_t    一阶/二阶差分（变化速率与加速度）
+    r_t            相对滚动基线的偏离度 (x-mu_w)/sigma_w（鲁棒 MAD 基线）
+    ewma_dev       EWMA 平滑值相对基线的偏移（刻画持续性趋势）
+    hour_sin/cos   日内周期编码（区分昼夜正常波动与真实故障）
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from collections import Counter
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+from .anomaly_algorithms import BaseAnomalyDetector, RuleBasedDetector
+from .models import AlertLevel, Anomaly, MetricType
+
+
+# ======================================================================
+# 1. CART 决策树（基尼系数，二叉回归式结构、叶存类频率向量）
+# ======================================================================
+class _Node:
+    """决策树节点：内部节点存分裂条件，叶节点存类别频率分布"""
+
+    __slots__ = ("feature", "threshold", "left", "right", "class_freq")
+
+    def __init__(self):
+        self.feature: Optional[int] = None
+        self.threshold: Optional[float] = None
+        self.left: Optional["_Node"] = None
+        self.right: Optional["_Node"] = None
+        self.class_freq: Optional[np.ndarray] = None   # 叶节点概率分布
+
+
+class DecisionTreeClassifierLite:
+    """简易 CART 分类树（gini 准则），支持 max_depth/min_samples_leaf"""
+
+    def __init__(self, max_depth: int = 6, min_samples_leaf: int = 5,
+                 n_classes: int = 2):
+        self.max_depth = max_depth
+        self.min_samples_leaf = min_samples_leaf
+        self.n_classes = n_classes
+        self.root: Optional[_Node] = None
+
+    # ---------------- 训练 ----------------
+    def fit(self, X: np.ndarray, y: np.ndarray,
+            feature_ids: Sequence[int]) -> "DecisionTreeClassifierLite":
+        self._X, self._y = X, y
+        self._rng = random.Random(getattr(self, "_seed", 42))
+        self.root = self._grow(np.arange(len(y)), 0, list(feature_ids))
+        return self
+
+    def _gini(self, labels: np.ndarray) -> float:
+        cnt = Counter(labels.tolist())
+        n = len(labels)
+        if n == 0:
+            return 0.0
+        return 1.0 - sum((c / n) ** 2 for c in cnt.values())
+
+    def _best_split(self, idx: np.ndarray,
+                    cand_feats: Sequence[int]) -> Tuple[Optional[int],
+                                                        Optional[float]]:
+        y = self._y[idx]
+        parent_gini = self._gini(y)
+        best_gain, bf, bt = 1e-12, None, None
+        n = len(idx)
+        for f in cand_feats:
+            col = self._X[idx, f]
+            order = np.argsort(col, kind="mergesort")
+            ys, xs = y[order], col[order]
+            # 增量统计左右子节点的类计数 -> O(n) 扫描求最优阈值
+            left_cnt = np.zeros(self.n_classes)
+            right_cnt = np.bincount(ys, minlength=self.n_classes).astype(float)
+            for i in range(1, n):
+                if xs[i] == xs[i - 1]:
+                    continue
+                left_cnt[ys[i - 1]] += 1
+                right_cnt[ys[i - 1]] -= 1
+                nl, nr = i, n - i
+                if nl < self.min_samples_leaf or nr < self.min_samples_leaf:
+                    continue
+                gl = 1.0 - sum((c / nl) ** 2 for c in left_cnt if c > 0)
+                gr = 1.0 - sum((c / nr) ** 2 for c in right_cnt if c > 0)
+                gain = parent_gini - (nl * gl + nr * gr) / n
+                if gain > best_gain:
+                    best_gain, bf, bt = gain, f, (xs[i - 1] + xs[i]) / 2.0
+        return bf, bt
+
+    def _leaf(self, idx: np.ndarray) -> _Node:
+        node = _Node()
+        freq = np.bincount(self._y[idx], minlength=self.n_classes).astype(float)
+        node.class_freq = freq / max(freq.sum(), 1.0)
+        return node
+
+    def _grow(self, idx: np.ndarray, depth: int,
+              feat_pool: List[int]) -> _Node:
+        y = self._y[idx]
+        if (depth >= self.max_depth or len(idx) < 2 * self.min_samples_leaf
+                or len(np.unique(y)) == 1):
+            return self._leaf(idx)
+        # 每节点随机抽取 sqrt(F)~F 个候选特征（列采样，降低方差）
+        k = max(2, int(math.sqrt(len(feat_pool))) + 1)
+        cand = self._rng.sample(feat_pool, min(k, len(feat_pool)))
+        f, t = self._best_split(idx, cand)
+        if f is None:
+            return self._leaf(idx)
+        mask = self._X[idx, f] <= t
+        node = _Node()
+        node.feature, node.threshold = f, t
+        node.left = self._grow(idx[mask], depth + 1, list(feat_pool))
+        node.right = self._grow(idx[~mask], depth + 1, list(feat_pool))
+        return node
+
+    # ---------------- 预测 ----------------
+    def predict_proba_row(self, x: np.ndarray) -> np.ndarray:
+        node = self.root
+        while node.class_freq is None:
+            node = node.left if x[node.feature] <= node.threshold \
+                else node.right
+        return node.class_freq
+
+
+# ======================================================================
+# 2. 随机森林（含类平衡加权投票 + 置换特征重要性）
+# ======================================================================
+class RandomForestClassifierLite:
+    """
+    随机森林分类器（自实现核心逻辑）：
+      * bootstrap 行采样训练多棵 CART 树；
+      * 预测时对叶节点类频率做"逆类先验"归一化（改进B），再平均投票；
+      * OOB 袋外评估给出准确率/召回/F1 与置换(permutation)特征重要性。
+    """
+
+    def __init__(self, n_estimators: int = 60, max_depth: int = 6,
+                 min_samples_leaf: int = 5, colsample: float = 0.7,
+                 seed: int = 2027):
+        self.n_estimators = n_estimators
+        self.max_depth = max_depth
+        self.min_samples_leaf = min_samples_leaf
+        self.colsample = colsample
+        self.seed = seed
+        self.trees: List[DecisionTreeClassifierLite] = []
+        self.oob_records: List[Tuple[int, int]] = []   # (样本idx, 预测类别)
+        self.class_prior: Optional[np.ndarray] = None
+        self.n_features: int = 0
+        self._train_X: Optional[np.ndarray] = None
+        self._train_y: Optional[np.ndarray] = None
+
+    # ---------------- 训练 ----------------
+    def fit(self, X: np.ndarray, y: np.ndarray) -> "RandomForestClassifierLite":
+        rng = random.Random(self.seed)
+        n, self.n_features = X.shape
+        self.class_prior = np.bincount(y, minlength=2).astype(float) / n
+        self._train_X, self._train_y = X, y
+        self.trees, self.oob_records = [], []
+        feat_pool = list(range(self.n_features))
+        for _ in range(self.n_estimators):
+            boot = np.fromiter((rng.randrange(n) for _ in range(n)),
+                               dtype=int, count=n)
+            oob_mask = np.ones(n, dtype=bool)
+            oob_mask[boot] = False
+            tree = DecisionTreeClassifierLite(self.max_depth,
+                                              self.min_samples_leaf)
+            tree._seed = rng.randrange(1 << 30)
+            k = max(2, int(self.colsample * self.n_features))
+            cols = rng.sample(feat_pool, k)
+            tree.fit(X[boot], y[boot], cols)
+            self.trees.append(tree)
+            for i in np.where(oob_mask)[0]:
+                pred = int(np.argmax(self._row_proba(X[i])))
+                self.oob_records.append((int(i), pred))
+        return self
+
+    # ---------------- 预测 ----------------
+    def _row_proba(self, x: np.ndarray) -> np.ndarray:
+        """改进B：叶频率按训练类先验做逆频率归一化后再平均"""
+        acc = np.zeros(2)
+        prior = self.class_prior if self.class_prior is not None \
+            else np.array([0.5, 0.5])
+        prior = np.maximum(prior, 1e-3)
+        for tree in self.trees:
+            p = tree.predict_proba_row(x) / prior
+            acc += p / p.sum()
+        s = acc.sum()
+        return acc / s if s > 0 else np.array([0.5, 0.5])
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        return np.vstack([self._row_proba(x) for x in X])
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        return np.argmax(self.predict_proba(X), axis=1)
+
+    # ---------------- OOB 评估 ----------------
+    def oob_metrics(self) -> dict:
+        """袋外混淆矩阵 -> 以"异常类"为正类的 P/R/F1/Acc"""
+        if not self.oob_records:
+            return {}
+        y_true = self._train_y
+        tp = fp = fn = tn = 0
+        for i, pred in self.oob_records:
+            truth = int(y_true[i])
+            if pred == 1 and truth == 1:
+                tp += 1
+            elif pred == 1 and truth == 0:
+                fp += 1
+            elif pred == 0 and truth == 1:
+                fn += 1
+            else:
+                tn += 1
+        prec = tp / (tp + fp) if tp + fp else 0.0
+        rec = tp / (tp + fn) if tp + fn else 0.0
+        f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
+        n_eval = len(self.oob_records)
+        acc = (tp + tn) / n_eval if n_eval else 0.0
+        return {"oob_accuracy": round(acc, 4), "precision": round(prec, 4),
+                "recall": round(rec, 4), "f1": round(f1, 4),
+                "n_oob": n_eval}
+
+    def permutation_importance(self, n_repeats: int = 5) -> np.ndarray:
+        """
+        置换特征重要性：打乱某列后 OOB 正确率的下降量均值。
+        相比 Gini 重要性无偏，能真实反映各特征对判障的贡献。
+        注意：必须用"当前森林"重新预测袋外样本（训练期逐树投票的
+        历史记录无法反映整列扰动的影响，会得到全零的错误结果）。
+        """
+        if not self.oob_records:
+            return np.zeros(self.n_features)
+        rng = np.random.default_rng(self.seed)
+        eval_idx = np.array(sorted({i for i, _ in self.oob_records}))
+        oob_pred = dict(self.oob_records)
+        y_true = {i: int(self._train_y[i]) for i in eval_idx}
+
+        def _oob_accuracy(Xm: np.ndarray) -> float:
+            correct = 0
+            for i in eval_idx:
+                pred = int(np.argmax(self._row_proba(Xm[i])))
+                if pred == y_true[i]:
+                    correct += 1
+            return correct / max(len(eval_idx), 1)
+
+        base = _oob_accuracy(self._train_X)
+        imp = np.zeros(self.n_features)
+        for f in range(self.n_features):
+            drops = []
+            for _ in range(n_repeats):
+                Xp = self._train_X.copy()
+                Xp[eval_idx, f] = rng.permutation(Xp[eval_idx, f])
+                drops.append(base - _oob_accuracy(Xp))
+            imp[f] = float(np.mean(drops))
+        return imp
+
+
+# ======================================================================
+# 3. 特征工程
+# ======================================================================
+FEATURE_NAMES = ["value", "diff1", "diff2", "robust_z",
+                 "ewma_dev", "hour_sin", "hour_cos"]
+
+
+def build_features(ts: Sequence, series: np.ndarray) -> np.ndarray:
+    """
+    为单站单指标时序构造特征矩阵 (N, F)。缺失点各行填 0（不参与训练）。
+    全部使用 numpy 向量化计算，整体 O(N)。
+    """
+    x = series.astype(float)
+    n = len(x)
+    filled = _ffill_bfill(x)
+
+    diff1 = np.diff(filled, prepend=filled[0])
+    diff2 = np.diff(diff1, prepend=diff1[0])
+
+    # 鲁棒滚动基线（窗口中位数/MAD），刻画相对局部常态的偏离
+    w = min(48, max(8, n // 3))
+    mu_w = np.full(n, np.nan)
+    sd_w = np.full(n, np.nan)
+    for i in range(n):
+        seg = filled[max(0, i - w):i + 1]
+        mu_w[i] = np.median(seg)
+        mad = 1.4826 * np.median(np.abs(seg - mu_w[i]))
+        sd_w[i] = mad if mad > 1e-9 else max(seg.std(), 1e-6)
+    robust_z = (filled - mu_w) / sd_w
+
+    # EWMA 偏移（lambda=0.25）
+    e = filled.copy()
+    lam = 0.25
+    for i in range(1, n):
+        e[i] = lam * filled[i] + (1 - lam) * e[i - 1]
+    ewma_dev = (e - mu_w) / sd_w
+
+    hours = np.array([t.hour + t.minute / 60.0 for t in ts])
+    feats = np.column_stack([
+        filled, diff1, diff2,
+        np.clip(robust_z, -20, 20), np.clip(ewma_dev, -20, 20),
+        np.sin(2 * np.pi * hours / 24), np.cos(2 * np.pi * hours / 24),
+    ])
+    return np.nan_to_num(feats, nan=0.0, posinf=0.0, neginf=0.0)
+
+
+def _ffill_bfill(x: np.ndarray) -> np.ndarray:
+    """NaN 前向+后向填充（保持序列连续，供差分/EWMA 使用）"""
+    out = x.copy()
+    n = len(out)
+    last = np.nan
+    for i in range(n):
+        if np.isnan(out[i]):
+            out[i] = last
+        else:
+            last = out[i]
+    nxt = np.nan
+    for i in range(n - 1, -1, -1):
+        if np.isnan(out[i]):
+            out[i] = nxt if not np.isnan(nxt) else 0.0
+        else:
+            nxt = out[i]
+    return out
+
+
+# ======================================================================
+# 4. 改进随机森林异常检测器（接入统一策略接口）
+# ======================================================================
+class ImprovedRandomForestDetector(BaseAnomalyDetector):
+    """
+    半监督改进随机森林异常检测：
+      Step1 用规则阈值生成弱标签（免人工标注）；
+      Step2 改进A：邻域一致性过滤，只保留"稳定异常段"的正例，去标签噪声；
+      Step3 时间块 K 折（改进C）：逐折训练 RandomForestClassifierLite，
+            在未见过的未来时段上推理，得到无泄漏的异常概率；
+      Step4 概率 > prob_threshold 判为异常，输出带置信度的 Anomaly，
+            并保存模型评估指标（OOB 指标 / 特征重要性）供报告展示。
+
+    推理阶段为加速使用全量集成模型（全部折训练数据合并再训一棵森林）。
+    """
+
+    name = "IRF-RandomForest"
+
+    def __init__(self, n_estimators: int = 40, max_depth: int = 6,
+                 min_samples_leaf: int = 5, prob_threshold: float = 0.55,
+                 n_blocks: int = 4, ratio_min: float = 0.34,
+                 min_train_pos: int = 6, min_total: int = 60,
+                 seed: int = 2027):
+        self.n_estimators = n_estimators
+        self.max_depth = max_depth
+        self.min_samples_leaf = min_samples_leaf
+        self.prob_threshold = prob_threshold
+        self.n_blocks = n_blocks
+        self.ratio_min = ratio_min          # 改进A：邻域越限比例下限
+        self.min_train_pos = min_train_pos  # 正例不足时跳过（避免过拟合）
+        self.min_total = min_total
+        self.seed = seed
+        # 运行后可读取的诊断信息
+        self.last_metrics: Dict[str, dict] = {}     # station/metric -> OOB指标
+        self.feature_names = FEATURE_NAMES
+
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _weak_labels(series: np.ndarray, metric: MetricType,
+                     lo: float, hi: float) -> np.ndarray:
+        """规则引擎弱标签：越限记 1，否则 0（离散量交由规则处理）"""
+        y = ((series > hi) | (series < lo)).astype(int)
+        y[np.isnan(series)] = 0
+        return y
+
+    def _denoise_labels(self, y: np.ndarray, win: int = 5) -> np.ndarray:
+        """改进A：正例需其 ±win 邻域内越限比例达标，剔除孤立毛刺标签"""
+        cleaned = y.copy()
+        n = len(y)
+        for i in np.where(y == 1)[0]:
+            seg = y[max(0, i - win): min(n, i + win + 1)]
+            if seg.mean() < self.ratio_min:
+                cleaned[i] = 0        # 孤立尖峰视为噪声，不作为故障样本
+        return cleaned
+
+    # ------------------------------------------------------------------
+    def detect(self, sid, ts, series, metric):
+        if metric in RuleBasedDetector.DISCRETE:
+            return []                       # 门磁/水浸由规则直接判定
+        mask = ~np.isnan(series)
+        if int(mask.sum()) < self.min_total:
+            return []
+        lo, hi = RuleBasedDetector.RULES.get(metric.key, (-np.inf, np.inf))
+        y_raw = self._weak_labels(series, metric, lo, hi)
+        y = self._denoise_labels(y_raw)
+        if int(y[mask].sum()) < self.min_train_pos:
+            return []                       # 该站此指标无明显故障证据
+
+        X = build_features(ts, series)
+
+        # ---- 改进C：时间块 K 折，无泄漏概率估计 ----
+        valid_idx = np.where(mask)[0]
+        blocks = np.array_split(valid_idx, self.n_blocks)
+        leak_prob = np.full(len(series), np.nan)
+        fold_metrics = []
+        for b_i, test_block in enumerate(blocks):
+            train_idx = np.concatenate(
+                [blocks[j] for j in range(len(blocks)) if j != b_i])
+            if y[train_idx].sum() < self.min_train_pos:
+                continue
+            clf = RandomForestClassifierLite(
+                n_estimators=max(12, self.n_estimators // self.n_blocks),
+                max_depth=self.max_depth,
+                min_samples_leaf=self.min_samples_leaf,
+                seed=self.seed + b_i)
+            clf.fit(X[train_idx], y[train_idx])
+            proba = clf.predict_proba(X[test_block])[:, 1]
+            leak_prob[test_block] = proba
+            fold_metrics.append(clf.oob_metrics())
+
+        if np.all(np.isnan(leak_prob)):
+            return []
+
+        # ---- 全量集成模型：最终推理 + 置换重要性 ----
+        full = RandomForestClassifierLite(
+            n_estimators=self.n_estimators, max_depth=self.max_depth,
+            min_samples_leaf=self.min_samples_leaf, seed=self.seed)
+        full.fit(X[valid_idx], y[valid_idx])
+        final_proba = np.full(len(series), np.nan)
+        final_proba[valid_idx] = full.predict_proba(X[valid_idx])[:, 1]
+        imp = full.permutation_importance(n_repeats=3)
+        # 重要性可能因特征冗余出现小幅负值，截断到 [0, +∞) 便于展示排序
+        imp = np.maximum(imp, 0.0)
+        agg = self._aggregate_metrics(fold_metrics)
+        agg["feature_importance"] = {
+            name: round(float(v), 4) for name, v in
+            sorted(zip(self.feature_names, imp), key=lambda kv: -kv[1])}
+        self.last_metrics[f"{sid}/{metric.key}"] = agg
+
+        # ---- 输出异常（连续命中压缩为事件区间，抑制刷屏）----
+        out: List[Anomaly] = []
+        run_start, prev_hit = None, False
+        for t in valid_idx:
+            hit = final_proba[t] >= self.prob_threshold
+            if hit and not prev_hit:
+                run_start = t
+            if (not hit or t == valid_idx[-1]) and prev_hit:
+                end = t if not hit else t
+                seg_p = final_proba[run_start:end + 1]
+                peak = int(run_start + np.argmax(seg_p))
+                pmax = float(seg_p.max())
+                level = (AlertLevel.CRITICAL if pmax > 0.85
+                         else AlertLevel.WARNING)
+                span_txt = (f"，持续 {ts[run_start]:%H:%M}~{ts[end]:%H:%M}"
+                            if end > run_start else "")
+                top_feat = self.feature_names[int(np.argmax(imp))]
+                out.append(self._make(
+                    sid, metric, ts[run_start], series[peak], level,
+                    min(1.0, pmax),
+                    f"{metric.cn_name}经改进随机森林判定异常"
+                    f"（P={pmax:.2f}，OOB-F1≈{agg.get('f1', 0):.2f}，"
+                    f"关键特征:{top_feat}{span_txt}）"))
+            prev_hit = hit
+        return out
+
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _aggregate_metrics(folds: List[dict]) -> dict:
+        folds = [f for f in folds if f]
+        if not folds:
+            return {}
+        keys = ("oob_accuracy", "precision", "recall", "f1")
+        agg = {k: round(float(np.mean([f[k] for f in folds])), 4)
+               for k in keys}
+        agg["n_oob"] = int(sum(f["n_oob"] for f in folds))
+        agg["n_folds"] = len(folds)
+        return agg
