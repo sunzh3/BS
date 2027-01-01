@@ -10,10 +10,8 @@ from .models import (AlertLevel, AnalysisReport, Anomaly, MetricType,
                      SensorRecord)
 from .data_reader import (BaseDataReader, CsvDataReader, DataReaderFactory,
                           DataSourceError, TxtDataReader)
-from .anomaly_algorithms import (BaseAnomalyDetector, CusumDetector,
-                                 EnsembleFusionDetector, EwmaDetector,
-                                 IQRDetector, RuleBasedDetector,
-                                 ZScoreDetector)
+from .anomaly_algorithms import (BaseAnomalyDetector, EnsembleFusionDetector,
+                                 RuleBasedDetector, ZScoreDetector)
 from .data_analyzer import DataAnalyzer, StationProfile
 from .result_exporter import (BaseExporter, ChartExporter, ConsoleExporter,
                               CsvExporter, HtmlExporter, JsonExporter)
@@ -25,7 +23,7 @@ __all__ = [
     "BaseDataReader", "CsvDataReader", "TxtDataReader", "DataReaderFactory",
     "DataSourceError",
     "BaseAnomalyDetector", "RuleBasedDetector", "ZScoreDetector",
-    "IQRDetector", "EwmaDetector", "CusumDetector", "EnsembleFusionDetector",
+    "EnsembleFusionDetector",
     "DataAnalyzer", "StationProfile",
     "BaseExporter", "ConsoleExporter", "CsvExporter", "JsonExporter",
     "HtmlExporter", "ChartExporter",

@@ -261,7 +261,7 @@ class HtmlExporter(BaseExporter):
 <th>观测值</th><th>检出算法</th><th>置信度</th><th>异常原因描述</th>
 </tr>{anomaly_rows}</table>{rf_section}
 <footer>课程设计作品 · 面向对象架构 · 多算法融合检测
-（Rule/ZScore/IQR/EWMA/CUSUM/改进随机森林IRF）</footer>
+（规则阈值/稳健Z-Score/改进随机森林IRF + EnsembleFusion融合层）</footer>
 </body></html>"""
         path = self.output_dir / self.filename
         path.write_text(html, encoding="utf-8")

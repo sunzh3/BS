@@ -17,10 +17,9 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
-from .anomaly_algorithms import (BaseAnomalyDetector, CusumDetector,
-                                 EnsembleFusionDetector, EwmaDetector,
-                                 IQRDetector, RuleBasedDetector,
-                                 ZScoreDetector, records_to_series)
+from .anomaly_algorithms import (BaseAnomalyDetector, EnsembleFusionDetector,
+                                 RuleBasedDetector, ZScoreDetector,
+                                 records_to_series)
 from .models import AlertLevel, AnalysisReport, Anomaly, MetricType, \
     SensorRecord
 from .random_forest import ImprovedRandomForestDetector
@@ -29,13 +28,10 @@ from .random_forest import ImprovedRandomForestDetector
 def default_detector_pipeline(
         include_random_forest: bool = True
 ) -> List[BaseAnomalyDetector]:
-    """默认算法流水线：规则 + 统计 + 时序突变检测 (+ 改进随机森林)"""
+    """默认算法流水线：规则阈值 + 稳健Z-Score (+ 改进随机森林)"""
     detectors: List[BaseAnomalyDetector] = [
         RuleBasedDetector(),
         ZScoreDetector(k=3.0),
-        IQRDetector(factor=1.5),
-        EwmaDetector(lam=0.2, L=2.7, consec=3),
-        CusumDetector(baseline_window=48, k_sigma=0.5, h_sigma=4.0),
     ]
     if include_random_forest:
         # 机器学习分支：半监督改进随机森林（弱标签自学习，无需人工标注）
@@ -84,15 +80,12 @@ class DataAnalyzer:
         # 依赖注入：允许外部传入自定义算法集合
         self.detectors = detectors or default_detector_pipeline(
             include_random_forest=include_random_forest)
-        # 先验可靠性权重：规则最可靠 > CUSUM/EWMA > IQR/z-score；
-        # 改进随机森林经交叉验证评估后给予较高权重（模型自学习证据）
+        # 先验可靠性权重：规则最可靠 > 改进随机森林（经交叉验证评估）> z-score；
+        # 已删除的算法名不再出现，融合层按实际流水线配置加权
         self.fusion_weights = fusion_weights or {
             "RuleThreshold": 1.2,
-            "CUSUM-Slide": 1.1,
-            "EWMA-Adaptive": 1.05,
-            "ZScore-3sigma": 0.9,
-            "IQR-Boxplot": 0.8,
             "IRF-RandomForest": 1.15,
+            "ZScore-3sigma": 0.9,
         }
         # 事件压缩参数（可由外部调整）
         self.bucket_minutes = 120      # 融合时间桶
