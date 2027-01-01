@@ -1,1 +1,3 @@
+__pycache__/
+*.pyc
 base_station_monitor/output/

@@ -20,10 +20,13 @@ random_forest.py —— 改进随机森林异常检测模块（自实现，不�
         正常样本远多于故障样本。叶节点记录类频率向量，预测时按训练集
         类先验做逆频率归一化（balanced weighting），再跨树取平均，
         显著改善少数类（故障）的召回率。
-    改进C 时间块交叉验证 + OOB 式评估：
-        按时间顺序将样本切分为 K 个互斥块轮转训练/测试（避免时序泄漏，
-        优于随机 KFold）；同时用袋外(OOB)样本估计泛化指标与特征重要性，
-        无需额外留出集。
+    改进C 前向时序块（walk-forward）+ 隔离带 + OOB 式评估：
+        按时间顺序将样本切分为 K 个互斥块，第 i 折仅用测试块之前的历史
+        块训练（严禁"用未来数据训练、给过去打分"）；且因滚动窗口特征
+        （基线/EWMA 回看 w=min(48, N//3) 个点）会跨越块边界，训练块与
+        测试块之间再剔除 gap=max(w,60) 个缓冲点作隔离带，防止测试样本
+        的特征经窗口"看到"测试期标签。每折保证正负两类均非空。泛化
+        指标与特征重要性由袋外(OOB)样本估计，无需额外留出集。
 
 特征工程（体现对动环数据特征的理解）：
     x_t            当前值
@@ -390,8 +393,9 @@ class ImprovedRandomForestDetector(BaseAnomalyDetector):
     半监督改进随机森林异常检测：
       Step1 用规则阈值生成弱标签（免人工标注）；
       Step2 改进A：邻域一致性过滤，只保留"稳定异常段"的正例，去标签噪声；
-      Step3 时间块 K 折（改进C）：逐折训练 RandomForestClassifierLite，
-            在未见过的未来时段上推理，得到无泄漏的异常概率；
+      Step3 前向时序块（改进C）：第 i 折只用测试块之前、且隔出隔离带
+            的历史块训练，在未参与训练的后续时段上推理，得到评估口径
+            一致的异常概率；首块无历史可训，仅作种子不参与评估；
       Step4 概率 > prob_threshold 判为异常，输出带置信度的 Anomaly，
             并保存模型评估指标（OOB 指标 / 特征重要性）供报告展示。
 
@@ -452,16 +456,32 @@ class ImprovedRandomForestDetector(BaseAnomalyDetector):
 
         X = build_features(ts, series)
 
-        # ---- 改进C：时间块 K 折，无泄漏概率估计 ----
+        # ---- 改进C：前向时序块（walk-forward）+ 隔离带 ----
+        # 泄漏点1（时间方向）：轮转 K 折会让靠前的测试块被"未来数据"训练，
+        #   违背时序因果。修正为第 i 折仅用 blocks[0..i-1] 训练；首块无
+        #   历史可训，仅作种子/弱标签来源，不参与概率评估。
+        # 泄漏点2（特征跨界）：滚动基线/EWMA 特征回看 w=min(48, N//3) 个
+        #   点，紧邻边界的测试样本其窗口会覆盖上一训练块末尾。修正为在
+        #   每个测试块前沿剔除 gap=max(w,60) 个缓冲点不入训练集，形成
+        #   隔离带，保证训练样本的窗口内不含任何测试期数据。
         valid_idx = np.where(mask)[0]
         blocks = np.array_split(valid_idx, self.n_blocks)
+        feat_window = min(48, max(8, len(series) // 3))   # 与 build_features 一致
+        gap = max(feat_window, 60)
         leak_prob = np.full(len(series), np.nan)
         fold_metrics = []
-        for b_i, test_block in enumerate(blocks):
-            train_idx = np.concatenate(
-                [blocks[j] for j in range(len(blocks)) if j != b_i])
-            if y[train_idx].sum() < self.min_train_pos:
+        for b_i in range(1, len(blocks)):                 # b_i=0 为首块，跳过
+            test_block = blocks[b_i]
+            hist = np.concatenate(blocks[:b_i])           # 只用过去块训练
+            if len(hist) == 0:
                 continue
+            # 隔离带：剔除距测试块起点 < gap 的历史点（其窗口伸入测试期）。
+            # 按全局位置差计算，对缺失导致的非连续索引同样成立。
+            cut = test_block[0] - gap
+            train_idx = hist[hist < cut] if cut > hist[0] else hist
+            n_pos, n_neg = int(y[train_idx].sum()), int((1 - y[train_idx]).sum())
+            if n_pos < self.min_train_pos or n_neg < self.min_train_pos:
+                continue                                  # 正负任一类不足则弃折
             clf = RandomForestClassifierLite(
                 n_estimators=max(12, self.n_estimators // self.n_blocks),
                 max_depth=self.max_depth,
@@ -476,6 +496,8 @@ class ImprovedRandomForestDetector(BaseAnomalyDetector):
             return []
 
         # ---- 全量集成模型：最终推理 + 置换重要性 ----
+        # 说明：final_proba 为部署态（in-sample）打分，仅用于生成异常事件；
+        # 其泛化水平以上方 walk-forward 折与 OOB 指标为准，二者口径分开。
         full = RandomForestClassifierLite(
             n_estimators=self.n_estimators, max_depth=self.max_depth,
             min_samples_leaf=self.min_samples_leaf, seed=self.seed)
@@ -486,6 +508,8 @@ class ImprovedRandomForestDetector(BaseAnomalyDetector):
         # 重要性可能因特征冗余出现小幅负值，截断到 [0, +∞) 便于展示排序
         imp = np.maximum(imp, 0.0)
         agg = self._aggregate_metrics(fold_metrics)
+        agg["n_folds"] = len(fold_metrics)     # walk-forward 有效折数（首块除外）
+        agg["embargo_gap"] = gap               # 隔离带宽度，供报告如实披露口径
         agg["feature_importance"] = {
             name: round(float(v), 4) for name, v in
             sorted(zip(self.feature_names, imp), key=lambda kv: -kv[1])}

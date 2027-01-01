@@ -151,7 +151,7 @@ class JsonExporter(BaseExporter):
                     "improvements": [
                         "弱标签邻域净化(去毛刺)",
                         "类别不平衡逆先验加权投票",
-                        "时间块交叉验证防泄漏+OOB评估"],
+                        "前向时序块(walk-forward)+隔离带防泄漏+严格OOB评估"],
                     "per_series_metrics": model_eval}
         path = self.output_dir / self.filename
         with open(path, "w", encoding="utf-8") as f:
@@ -214,8 +214,8 @@ class HtmlExporter(BaseExporter):
                 rf_section = f"""
 <h2>三、改进随机森林（IRF）模型质量评估</h2>
 <p style="font-size:13px;color:#555">半监督学习：规则弱标签 + 邻域净化 +
-类别不平衡加权投票 + 时间块交叉验证（防时序泄漏）。下表为各序列袋外(OOB)
-指标与置换特征重要性 Top3。</p>
+类别不平衡加权投票 + 前向时序块（walk-forward，训练只用过去且块间设隔离带，
+防时序/特征跨界泄漏）。下表为各序列袋外(OOB)指标与置换特征重要性 Top3。</p>
 <table><tr><th>基站/指标</th><th>OOB准确率</th><th>查准率P</th>
 <th>查全率R</th><th>F1</th><th>CV折数</th>
 <th>关键特征(Top3)</th></tr>{rows}</table>"""
